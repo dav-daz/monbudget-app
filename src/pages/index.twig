@@ -1,0 +1,33 @@
+{% extends '@layouts/base.twig' %}
+
+{% set title = 'MonBudget — Gestionnaire de Finances Personnelles' %}
+
+{# Injecte le contrôleur Alpine.js sur la balise <body> du layout #}
+{% block body_attrs %}x-data="financeApp()" x-init="initApp()"{% endblock %}
+
+{% block body %}
+  {# En-tête sticky et navigation #}
+  {% include '@components/organisms/header/header.twig' %}
+
+  {# Contenu principal : les 4 onglets #}
+  <main class="max-w-5xl mx-auto w-full px-4 sm:px-6 mt-4 flex-grow">
+    {% include '@components/organisms/tabs/tab-accueil.twig' %}
+    {% include '@components/organisms/tabs/tab-mensualites.twig' %}
+    {% include '@components/organisms/tabs/tab-transactions.twig' %}
+    {% include '@components/organisms/tabs/tab-parametres.twig' %}
+  </main>
+
+  {# Bouton d'action flottant (FAB) pour ajouter rapidement une transaction #}
+  <div class="fixed bottom-5 right-5 z-20">
+    <button
+        @click="openTransactionModal()"
+        class="w-14 h-14 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-lg hover:shadow-emerald-600/30 transition-all transform hover:scale-105 flex items-center justify-center focus:outline-none cursor-pointer"
+        title="Ajouter une transaction"
+    >
+      <i class="fa-solid fa-plus text-xl"></i>
+    </button>
+  </div>
+
+  {# Modales de l'application #}
+  {% include '@components/organisms/modals/app-modals.twig' %}
+{% endblock %}

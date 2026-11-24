@@ -1,0 +1,117 @@
+{
+  "soldeInitial": 1850.5,
+  "categories": [
+    {
+      "id": "cat-divers",
+      "name": "Divers",
+      "color": "#64748b",
+      "isDefault": true
+    },
+    {
+      "id": "cat-revenus",
+      "name": "Revenus",
+      "color": "#10b981",
+      "isDefault": false
+    },
+    {
+      "id": "cat-logement",
+      "name": "Logement",
+      "color": "#3b82f6",
+      "isDefault": false
+    },
+    {
+      "id": "cat-alimentation",
+      "name": "Alimentation",
+      "color": "#f59e0b",
+      "isDefault": false
+    },
+    {
+      "id": "cat-abonnements",
+      "name": "Abonnements",
+      "color": "#8b5cf6",
+      "isDefault": false
+    },
+    {
+      "id": "cat-loisirs",
+      "name": "Loisirs",
+      "color": "#ec4899",
+      "isDefault": false
+    }
+  ],
+  "mensualites": [
+    {
+      "id": "m-salaire",
+      "label": "Salaire mensuel",
+      "amount": 2450,
+      "type": "credit",
+      "day": 1,
+      "categoryId": "cat-revenus"
+    },
+    {
+      "id": "m-loyer",
+      "label": "Loyer appartement",
+      "amount": 780,
+      "type": "debit",
+      "day": 5,
+      "categoryId": "cat-logement"
+    },
+    {
+      "id": "m-internet",
+      "label": "Box Fibre & Mobile",
+      "amount": 49.99,
+      "type": "debit",
+      "day": 12,
+      "categoryId": "cat-abonnements"
+    },
+    {
+      "id": "m-energie",
+      "label": "Électricité",
+      "amount": 85,
+      "type": "debit",
+      "day": 28,
+      "categoryId": "cat-logement"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t-1",
+      "label": "Courses supermarché",
+      "amount": 92.4,
+      "type": "debit",
+      "date": "2026-11-22",
+      "categoryId": "cat-alimentation"
+    },
+    {
+      "id": "t-2",
+      "label": "Cinéma & Restaurant",
+      "amount": 48.5,
+      "type": "debit",
+      "date": "2026-11-19",
+      "categoryId": "cat-loisirs"
+    },
+    {
+      "id": "t-3",
+      "label": "Vente matériel occasion",
+      "amount": 120,
+      "type": "credit",
+      "date": "2026-11-14",
+      "categoryId": "cat-divers"
+    },
+    {
+      "id": "t-4",
+      "label": "Boulangerie & Marché",
+      "amount": 31.2,
+      "type": "debit",
+      "date": "2026-10-27",
+      "categoryId": "cat-alimentation"
+    },
+    {
+      "id": "t-5",
+      "label": "Concert",
+      "amount": 65,
+      "type": "debit",
+      "date": "2026-10-15",
+      "categoryId": "cat-loisirs"
+    }
+  ]
+}

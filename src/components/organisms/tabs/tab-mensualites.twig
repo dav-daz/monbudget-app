@@ -1,0 +1,65 @@
+<div
+    x-show="currentTab === 'mensualites'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0 translate-y-1"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    class="space-y-6"
+>
+  {# Cartes récapitulatives (utilisant la molécule stat-card) #}
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    {% include '@components/molecules/stat-card/stat-card.twig' with {
+      theme: 'emerald',
+      label: 'Total Crédits Fixes',
+      x_text: "'+' + formatMoney(getTotalMensualitesCredits()) + ' €'",
+      icon: 'fa-solid fa-arrow-down'
+    } only %}
+
+    {% include '@components/molecules/stat-card/stat-card.twig' with {
+      theme: 'rose',
+      label: 'Total Dépenses Fixes',
+      x_text: "'-' + formatMoney(getTotalMensualitesDepenses()) + ' €'",
+      icon: 'fa-solid fa-arrow-up'
+    } only %}
+
+    {% include '@components/molecules/stat-card/stat-card.twig' with {
+      theme: 'blue',
+      label: 'Différence (Solde Fixe)',
+      x_text: "formatMoney(getTotalMensualitesCredits() - getTotalMensualitesDepenses()) + ' €'",
+      x_class: "(getTotalMensualitesCredits() - getTotalMensualitesDepenses()) < 0 ? 'text-rose-600' : 'text-blue-700'",
+      icon: 'fa-solid fa-scale-balanced'
+    } only %}
+  </div>
+
+  {# En-tête de section + Bouton Ajouter #}
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold text-slate-800">Mensualités automatiques</h2>
+    {% include '@components/atoms/button/button.twig' with {
+      variant: 'primary',
+      icon: 'fa-solid fa-plus',
+      label: 'Ajouter',
+      classes: 'sm:text-sm',
+      attr: { '@click': 'openMensualiteModal()' }
+    } only %}
+  </div>
+
+  {# Liste des mensualités #}
+  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <template x-if="mensualites.length === 0">
+      <p class="text-slate-400 text-sm text-center py-8">Aucune mensualité configurée.</p>
+    </template>
+
+    <ul class="divide-y divide-slate-100" x-show="mensualites.length > 0">
+      <template x-for="m in getSortedMensualites()" :key="m.id">
+        <li>
+          {% include '@components/molecules/finance-item/finance-item.twig' with {
+            type: 'mensualite',
+            item_var: 'm',
+            show_actions: true
+          } only %}
+        </li>
+      </template>
+    </ul>
+
+  </div>
+</div>

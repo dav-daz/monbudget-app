@@ -1,0 +1,114 @@
+# ==============================================================================
+# Exemple de configuration pour MonBudget (format YAML)
+# Compatible avec l'importation dans l'onglet "Paramètres"
+# ==============================================================================
+
+soldeInitial: 1850.50
+
+categories:
+  - id: "cat-divers"
+    name: "Divers"
+    color: "#64748b"
+    isDefault: true
+  - id: "cat-revenus"
+    name: "Revenus"
+    color: "#10b981"
+    isDefault: false
+  - id: "cat-logement"
+    name: "Logement"
+    color: "#3b82f6"
+    isDefault: false
+  - id: "cat-alimentation"
+    name: "Alimentation"
+    color: "#f59e0b"
+    isDefault: false
+  - id: "cat-abonnements"
+    name: "Abonnements"
+    color: "#8b5cf6"
+    isDefault: false
+  - id: "cat-loisirs"
+    name: "Loisirs"
+    color: "#ec4899"
+    isDefault: false
+
+mensualites:
+  - id: "m-1"
+    label: "Salaire"
+    amount: 2450.00
+    type: "credit"
+    day: 28
+    categoryId: "cat-revenus"
+  - id: "m-2"
+    label: "Loyer"
+    amount: 780.00
+    type: "debit"
+    day: 5
+    categoryId: "cat-logement"
+  - id: "m-3"
+    label: "Électricité & Gaz"
+    amount: 95.50
+    type: "debit"
+    day: 12
+    categoryId: "cat-logement"
+  - id: "m-4"
+    label: "Internet Fibre"
+    amount: 34.99
+    type: "debit"
+    day: 15
+    categoryId: "cat-abonnements"
+  - id: "m-5"
+    label: "Streaming Vidéo"
+    amount: 13.49
+    type: "debit"
+    day: 20
+    categoryId: "cat-abonnements"
+
+transactions:
+  - id: "t-1"
+    label: "Courses Supermarché"
+    amount: 84.30
+    type: "debit"
+    date: "2026-11-22"
+    categoryId: "cat-alimentation"
+  - id: "t-2"
+    label: "Restaurant entre amis"
+    amount: 42.00
+    type: "debit"
+    date: "2026-11-18"
+    categoryId: "cat-loisirs"
+  - id: "t-3"
+    label: "Remboursement mutuelle"
+    amount: 35.00
+    type: "credit"
+    date: "2026-11-14"
+    categoryId: "cat-divers"
+  - id: "t-4"
+    label: "Boulangerie"
+    amount: 12.40
+    type: "debit"
+    date: "2026-11-10"
+    categoryId: "cat-alimentation"
+  - id: "t-5"
+    label: "Cinéma"
+    amount: 24.50
+    type: "debit"
+    date: "2026-11-06"
+    categoryId: "cat-loisirs"
+  - id: "t-6"
+    label: "Courses d'appoint"
+    amount: 31.80
+    type: "debit"
+    date: "2026-11-02"
+    categoryId: "cat-alimentation"
+  - id: "t-7"
+    label: "Courses fin de mois"
+    amount: 112.60
+    type: "debit"
+    date: "2026-10-25"
+    categoryId: "cat-alimentation"
+  - id: "t-8"
+    label: "Vente en ligne"
+    amount: 60.00
+    type: "credit"
+    date: "2026-10-14"
+    categoryId: "cat-divers"

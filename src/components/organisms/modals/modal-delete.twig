@@ -1,0 +1,30 @@
+{% embed '@components/molecules/modal/modal.twig' with {
+  show_var: 'showDeleteModal',
+  max_width: 'max-w-sm'
+} %}
+  {# Surcharge du header pour afficher l'icône d'alerte #}
+  {% block header %}
+    <div class="flex items-center gap-3 text-rose-600">
+      <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="font-bold text-slate-800 text-base">Confirmation</h3>
+    </div>
+  {% endblock %}
+
+  {% block content %}
+    <p class="text-xs text-slate-600" x-text="deleteModalMessage"></p>
+    <div class="flex items-center justify-end gap-2 pt-2">
+      {% include '@components/atoms/button/button.twig' with {
+        variant: 'outline',
+        label: 'Annuler',
+        attr: { '@click': 'showDeleteModal = false' }
+      } only %}
+      {% include '@components/atoms/button/button.twig' with {
+        variant: 'danger',
+        label: 'Supprimer',
+        attr: { '@click': 'executeDelete()' }
+      } only %}
+    </div>
+  {% endblock %}
+{% endembed %}

@@ -1,0 +1,118 @@
+<div
+    x-show="currentTab === 'parametres'"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0 translate-y-1"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    class="space-y-6"
+>
+  <h2 class="text-lg font-bold text-slate-800">Paramètres & Configuration</h2>
+
+  {# 1. Solde Actuel de Référence #}
+  <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+        <i class="fa-solid fa-coins text-emerald-600"></i>
+        Solde de Référence (Budget Actuel)
+      </h3>
+      <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 uppercase tracking-wider">Synchronisé</span>
+    </div>
+    <p class="text-xs text-slate-500 leading-relaxed">
+      Ce montant sert de base pour tous les calculs. Il se met à jour automatiquement dès qu'une transaction est ajoutée ou qu'une mensualité passe.
+    </p>
+    <div class="flex items-center gap-3 max-w-xs">
+      <div class="relative flex-1">
+        <input type="number" step="0.01" x-model.number="soldeInitial" class="w-full pl-3 pr-8 py-2 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-bold">€</span>
+      </div>
+      {% include '@components/atoms/button/button.twig' with {
+        variant: 'primary',
+        label: 'Enregistrer',
+        attr: { '@click': 'saveInitialBalance(); balanceSavedToast = true; setTimeout(() => balanceSavedToast = false, 2500);' }
+      } only %}
+    </div>
+    <div x-show="balanceSavedToast" x-cloak class="text-xs font-medium text-emerald-600 flex items-center gap-1.5 transition">
+      <i class="fa-solid fa-circle-check"></i>
+      <span>Solde de référence mis à jour avec succès !</span>
+    </div>
+  </div>
+
+  {# 2. Import / Export #}
+  <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+      <i class="fa-solid fa-file-arrow-up text-emerald-600"></i>
+      Sauvegarde & Importation de configuration
+    </h3>
+    <p class="text-xs text-slate-500 leading-relaxed">
+      Importe ou exporte ta configuration complète (catégories, mensualités, solde initial et transactions) au format <strong>JSON</strong> ou <strong>YAML</strong>.
+    </p>
+
+    <div class="flex flex-wrap items-center gap-3 pt-1">
+      <input type="file" x-ref="configFile" @change="importConfigFile($event)" accept=".json,.yaml,.yml" class="hidden">
+
+      {% include '@components/atoms/button/button.twig' with {
+        variant: 'primary',
+        icon: 'fa-solid fa-upload',
+        label: 'Importer un fichier (.json / .yml)',
+        attr: { '@click': '$refs.configFile.click()' }
+      } only %}
+
+      {% include '@components/atoms/button/button.twig' with {
+        variant: 'dark',
+        icon: 'fa-solid fa-download',
+        label: 'Exporter en JSON',
+        attr: { '@click': 'exportJSON()' }
+      } only %}
+
+      {% include '@components/atoms/button/button.twig' with {
+        variant: 'outline',
+        icon: 'fa-solid fa-file-csv',
+        label: 'Export CSV',
+        attr: { '@click': 'exportCSV()' }
+      } only %}
+    </div>
+
+    <div
+        x-show="importNotification.message"
+        x-cloak
+        class="text-xs p-3 rounded-xl border flex items-center gap-2 transition"
+        :class="importNotification.success ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
+    >
+      <i :class="importNotification.success ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-exclamation'"></i>
+      <span x-text="importNotification.message"></span>
+    </div>
+  </div>
+
+  {# 3. Gestion des Catégories #}
+  <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+        <i class="fa-solid fa-tags text-emerald-600"></i>
+        Gestion des Catégories
+      </h3>
+      <button @click="openCategoryModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-plus text-[10px]"></i> Nouvelle
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <template x-for="cat in categories" :key="cat.id">
+        <div class="p-3 border border-slate-100 rounded-xl flex items-center justify-between bg-slate-50/50">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0" :style="{ backgroundColor: cat.color }"></span>
+            <span class="text-xs font-semibold text-slate-700" x-text="cat.name"></span>
+            <span x-show="cat.isDefault" class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">Défaut</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button @click="openCategoryModal(cat)" class="text-slate-400 hover:text-emerald-600 p-1 rounded transition cursor-pointer" title="Modifier la catégorie">
+              <i class="fa-regular fa-pen-to-square text-xs"></i>
+            </button>
+            <button @click="deleteCategory(cat.id)" x-show="!cat.isDefault" class="text-slate-400 hover:text-rose-600 p-1 rounded transition cursor-pointer" title="Supprimer la catégorie">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>

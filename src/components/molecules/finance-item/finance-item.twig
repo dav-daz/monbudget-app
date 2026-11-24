@@ -1,0 +1,96 @@
+{% set type = type|default('transaction') %}
+{% set item_var = item_var|default('item') %}
+{% set show_actions = show_actions ?? true %}
+{% set compact = compact|default(false) %}
+
+{% set is_mensualite = type == 'mensualite' %}
+{% set edit_action = is_mensualite ? 'openMensualiteModal(' ~ item_var ~ ')' : 'openTransactionModal(' ~ item_var ~ ')' %}
+{% set delete_action = is_mensualite ? 'promptDeleteMensualite(' ~ item_var ~ ')' : 'promptDeleteTransaction(' ~ item_var ~ ')' %}
+
+<div
+    class="{{ compact ? 'py-3 px-2 rounded-lg' : 'p-3.5 sm:p-4' }} flex {{ show_actions ? 'flex-col sm:flex-row sm:items-center' : 'items-center' }} justify-between gap-2.5 sm:gap-3 transition {{ not is_mensualite ? 'hover:bg-slate-50/50' : '' }}"
+    {% if is_mensualite %}
+      :class="isPassedInMonth({{ item_var }}.day) ? 'bg-slate-50/80 opacity-75' : 'hover:bg-slate-50/50'"
+    {% endif %}
+>
+  {# PARTIE GAUCHE : Badge/Icône + Libellé + Métadonnées #}
+  <div class="flex items-center gap-3 min-w-0">
+    {% if is_mensualite %}
+      {# Badge Jour du mois (Mensualités) #}
+      <div
+          class="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 border"
+          :class="isPassedInMonth({{ item_var }}.day) ? 'bg-slate-200/70 border-slate-300 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-700'"
+      >
+        <span class="text-[10px] uppercase font-bold tracking-tighter leading-none">Jour</span>
+        <span class="text-sm font-extrabold leading-none mt-0.5" x-text="{{ item_var }}.day"></span>
+      </div>
+    {% else %}
+      {# Icône Crédit / Débit (Transactions) #}
+      <div
+          class="{{ compact ? 'w-9 h-9 rounded-full' : 'w-10 h-10 rounded-xl' }} flex items-center justify-center shrink-0"
+          :class="{{ item_var }}.type === 'credit' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'"
+      >
+        <i
+            :class="{{ item_var }}.type === 'credit' ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up'"
+            class="{{ compact ? 'text-xs' : '' }}"
+        ></i>
+      </div>
+    {% endif %}
+
+    {# Libellé, badge "Passé", date et catégorie #}
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2">
+        <p class="{{ compact ? 'font-medium' : 'font-semibold' }} text-slate-800 text-sm" x-text="{{ item_var }}.label"></p>
+        {% if is_mensualite %}
+          <span
+              x-show="isPassedInMonth({{ item_var }}.day)"
+              class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wider shrink-0"
+          >
+            Passé
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400 mt-0.5">
+        {% if not is_mensualite %}
+          <span x-text="formatDate({{ item_var }}.date)"></span>
+          <span>•</span>
+        {% endif %}
+        <span
+            class="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium"
+            :style="{ backgroundColor: getCategory({{ item_var }}.categoryId).color + '20', color: getCategory({{ item_var }}.categoryId).color }"
+            x-text="getCategory({{ item_var }}.categoryId).name"
+        ></span>
+      </div>
+    </div>
+  </div>
+
+  {# PARTIE DROITE : Montant + Actions #}
+  <div class="flex items-center {{ show_actions ? 'justify-between sm:justify-end pl-13 sm:pl-0 pt-1 sm:pt-0 border-t border-slate-100 sm:border-0' : 'justify-end' }} gap-2 shrink-0">
+    <div
+        class="font-bold {{ compact ? 'text-sm' : 'text-sm sm:text-base' }} text-right {{ show_actions ? 'sm:mr-1' : '' }}"
+        :class="{{ item_var }}.type === 'credit' ? 'text-emerald-600' : 'text-slate-800'"
+    >
+      <span x-text="({{ item_var }}.type === 'credit' ? '+' : '-') + formatMoney({{ item_var }}.amount) + ' €'"></span>
+    </div>
+
+    {% if show_actions %}
+      <div class="flex items-center gap-1">
+        <button
+            @click.stop="{{ edit_action }}"
+            class="w-8 h-8 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition flex items-center justify-center cursor-pointer"
+            title="Modifier"
+        >
+          <i class="fa-regular fa-pen-to-square"></i>
+        </button>
+        <button
+            @click.stop="{{ delete_action }}"
+            class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition flex items-center justify-center cursor-pointer"
+            title="Supprimer"
+        >
+          <i class="fa-regular fa-trash-can"></i>
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>

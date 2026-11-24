@@ -1,0 +1,39 @@
+{% set type = type|default('button') %}
+{% set icon = icon|default(false) %}
+{% set variant = variant|default('primary') %}
+{% set label = label|default(false) %}
+{% set attr = attr|default({}) %}
+{% set classes = classes|default('') %}
+
+{% set base_classes = 'transition flex items-center justify-center font-semibold cursor-pointer' %}
+{% set variant_classes = {
+  'primary': 'px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs shadow-sm',
+  'secondary': 'px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs hover:bg-emerald-100',
+  'dark': 'px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs',
+  'outline': 'px-4 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-xs',
+  'danger': 'px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs hover:bg-rose-700',
+  'cancel': 'px-4 py-2 rounded-xl text-xs text-slate-600 hover:bg-slate-100',
+  'icon_outline': 'w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50',
+  'icon_close': 'text-slate-400 hover:text-slate-600 text-sm p-1',
+  'ghost': 'text-slate-400 hover:text-emerald-600 text-xs p-1'
+}[variant]|default('') %}
+
+<button
+    type="{{ type }}"
+    class="{{ base_classes }} {{ variant_classes }} {{ classes }}"
+{% for key, val in attr %}
+    {% if key != 'class' %}
+{{ key }}="{{ val }}"
+{% endif %}
+  {% endfor %}
+>
+{% if icon %}
+  <i class="{{ icon }} {% if label %}mr-1.5{% endif %}"></i>
+{% endif %}
+
+  {% if label %}
+    <span>{{ label }}</span>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</button>

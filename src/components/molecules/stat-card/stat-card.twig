@@ -1,0 +1,30 @@
+{#
+ Factorise les cartes colorées (Crédits, Dépenses, Différence) présentes dans les onglets Mensualités et Transactions.
+#}
+
+{# Props :
+   - theme : 'emerald' | 'rose' | 'blue'
+   - label : libellé de la carte
+   - x_text : expression Alpine pour le montant
+   - x_class : expression Alpine optionnelle pour la couleur du montant
+   - icon : classe Font Awesome
+#}
+{% set styles = {
+  'emerald': { card: 'bg-emerald-50 border-emerald-200/60', title: 'text-emerald-800', value: 'text-emerald-700', badge: 'bg-emerald-200/60 text-emerald-700' },
+  'rose':    { card: 'bg-rose-50 border-rose-200/60',       title: 'text-rose-800',    value: 'text-rose-700',    badge: 'bg-rose-200/60 text-rose-700' },
+  'blue':    { card: 'bg-blue-50 border-blue-200/60',       title: 'text-blue-800',    value: 'text-blue-700',    badge: 'bg-blue-200/60 text-blue-700' }
+}[theme] %}
+
+<div class="{{ styles.card }} border p-4 rounded-2xl flex items-center justify-between">
+  <div>
+    <span class="text-xs font-medium {{ styles.title }}">{{ label }}</span>
+    <div
+        class="text-lg sm:text-2xl font-bold mt-0.5 {{ x_class is not defined ? styles.value : '' }}"
+        {% if x_class is defined %}:class="{{ x_class }}"{% endif %}
+        x-text="{{ x_text }}"
+    ></div>
+  </div>
+  <div class="w-8 h-8 rounded-full {{ styles.badge }} flex items-center justify-center text-sm">
+    <i class="{{ icon }}"></i>
+  </div>
+</div>

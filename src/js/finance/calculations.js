@@ -1,0 +1,170 @@
+// navigation entre les mois, le moteur de prévisionnel, les filtres (5 dernières transactions, mois précédents) et tous les calculs de totaux.
+
+import { monthNames } from './utils.js';
+
+export const calculationMethods = {
+  // --- NAVIGATION MOIS ---
+  currentMonthLabel() {
+    return `${monthNames[this.selectedMonth]} ${this.selectedYear}`;
+  },
+
+  prevMonth() {
+    if (this.selectedMonth === 0) {
+      this.selectedMonth = 11;
+      this.selectedYear--;
+    } else {
+      this.selectedMonth--;
+    }
+  },
+
+  nextMonth() {
+    if (this.selectedMonth === 11) {
+      this.selectedMonth = 0;
+      this.selectedYear++;
+    } else {
+      this.selectedMonth++;
+    }
+  },
+
+  isCurrentRealMonth() {
+    const now = new Date();
+    return this.selectedYear === now.getFullYear() && this.selectedMonth === now.getMonth();
+  },
+
+  goToCurrentMonth() {
+    const now = new Date();
+    this.selectedYear = now.getFullYear();
+    this.selectedMonth = now.getMonth();
+    this.checkPassedMensualites();
+  },
+
+  isPassedInMonth(day) {
+    if (!this.isCurrentRealMonth()) {
+      const now = new Date();
+      const target = new Date(this.selectedYear, this.selectedMonth, 1);
+      return target < new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+    return day <= this.getCurrentDay();
+  },
+
+  // --- PRÉVISIONNEL ---
+  computeChainMonth(targetY, targetM) {
+    const now = new Date();
+    const curY = now.getFullYear();
+    const curM = now.getMonth();
+
+    if (targetY === curY && targetM === curM) {
+      return this.soldeInitial + this.getMensualitesRestantesTotal();
+    }
+
+    const targetDate = new Date(targetY, targetM, 1);
+    const realDate = new Date(curY, curM, 1);
+
+    if (targetDate > realDate) {
+      const prevY = targetM === 0 ? targetY - 1 : targetY;
+      const prevM = targetM === 0 ? 11 : targetM - 1;
+      const prevBudget = this.computeChainMonth(prevY, prevM);
+      const totalMensualites = this.mensualites.reduce((acc, ms) => ms.type === 'credit' ? acc + ms.amount : acc - ms.amount, 0);
+      return prevBudget + totalMensualites;
+    } else {
+      const txs = this.transactions.filter(t => {
+        if (!t.date) return false;
+        const [ty, tm] = t.date.split('-').map(Number);
+        return ty === targetY && (tm - 1) === targetM;
+      });
+      const txNet = txs.reduce((acc, t) => t.type === 'credit' ? acc + t.amount : acc - t.amount, 0);
+      const mNet = this.mensualites.reduce((acc, ms) => ms.type === 'credit' ? acc + ms.amount : acc - ms.amount, 0);
+      return txNet + mNet;
+    }
+  },
+
+  getBudgetActuelForSelectedMonth() {
+    if (this.isCurrentRealMonth()) return this.soldeInitial;
+    const prevY = this.selectedMonth === 0 ? this.selectedYear - 1 : this.selectedYear;
+    const prevM = this.selectedMonth === 0 ? 11 : this.selectedMonth - 1;
+    return this.computeChainMonth(prevY, prevM);
+  },
+
+  getMensualitesTotalForSelectedMonth() {
+    if (this.isCurrentRealMonth()) return this.getMensualitesRestantesTotal();
+    return this.mensualites.reduce((acc, m) => m.type === 'credit' ? acc + m.amount : acc - m.amount, 0);
+  },
+
+  getPrevisionnelFinDeMoisForSelectedMonth() {
+    if (this.isCurrentRealMonth()) return this.soldeInitial + this.getMensualitesRestantesTotal();
+    const budgetActuel = this.getBudgetActuelForSelectedMonth();
+    const totalMensualitesNet = this.mensualites.reduce((acc, m) => m.type === 'credit' ? acc + m.amount : acc - m.amount, 0);
+    return budgetActuel + totalMensualitesNet;
+  },
+
+  getMensualitesRestantesTotal() {
+    const currentDay = this.getCurrentDay();
+    return this.mensualites
+      .filter(m => m.day > currentDay)
+      .reduce((acc, m) => m.type === 'credit' ? acc + m.amount : acc - m.amount, 0);
+  },
+
+  // --- FILTRES, TRIS & TOTAUX ---
+  getTransactionsForSelectedMonth() {
+    return this.transactions.filter(t => {
+      if (!t.date) return false;
+      const [y, m] = t.date.split('-').map(Number);
+      return y === this.selectedYear && (m - 1) === this.selectedMonth;
+    }).sort((a, b) => new Date(b.date) - new Date(a.date));
+  },
+
+  getRecentTransactionsForSelectedMonth(limit = 5) {
+    return this.getTransactionsForSelectedMonth().slice(0, limit);
+  },
+
+  getPreviousMonthsOptions() {
+    const currentKey = this.getCurrentMonthKey();
+    const monthsSet = new Set();
+
+    this.transactions.forEach(t => {
+      if (!t.date) return;
+      const monthKey = t.date.slice(0, 7);
+      if (monthKey < currentKey) monthsSet.add(monthKey);
+    });
+
+    return Array.from(monthsSet)
+      .sort((a, b) => b.localeCompare(a))
+      .map(key => {
+        const [year, month] = key.split('-').map(Number);
+        return { value: key, label: `${monthNames[month - 1]} ${year}` };
+      });
+  },
+
+  getFilteredTransactions() {
+    if (this.transactionFilterMonth === 'all') {
+      return this.getSortedTransactions();
+    }
+    return this.transactions
+      .filter(t => t.date && t.date.startsWith(this.transactionFilterMonth))
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+  },
+
+  getTotalTransactionsCreditsFiltered() {
+    return this.getFilteredTransactions().filter(t => t.type === 'credit').reduce((a, t) => a + t.amount, 0);
+  },
+
+  getTotalTransactionsDepensesFiltered() {
+    return this.getFilteredTransactions().filter(t => t.type === 'debit').reduce((a, t) => a + t.amount, 0);
+  },
+
+  getTotalMensualitesCredits() {
+    return this.mensualites.filter(m => m.type === 'credit').reduce((a, m) => a + m.amount, 0);
+  },
+
+  getTotalMensualitesDepenses() {
+    return this.mensualites.filter(m => m.type === 'debit').reduce((a, m) => a + m.amount, 0);
+  },
+
+  getSortedMensualites() {
+    return [...this.mensualites].sort((a, b) => a.day - b.day);
+  },
+
+  getSortedTransactions() {
+    return [...this.transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+  }
+};

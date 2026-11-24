@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+/* 1. Design Tokens de votre application (génère automatiquement bg-brand-600, text-brand-500, font-sans, etc.) */
+@theme {
+    /* Couleurs de marque */
+    --color-brand-50: #eef2ff;
+    --color-brand-100: #e0e7ff;
+    --color-brand-500: #6366f1;
+    --color-brand-600: #4f46e5;
+    --color-brand-700: #4338ca;
+
+    /* Typographies */
+    --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+    --font-display: "Plus Jakarta Sans", sans-serif;
+
+    /* Rayons et espacements personnalisés */
+    --radius-card: 0.75rem;
+}
+
+/* 2. Activer le mode sombre par classe (pratique pour le piloter avec Alpine.js) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 3. Créer vos propres classes utilitaires réutilisables (compatibles hover:, focus:, dark:) */
+@utility focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
+}
+
+/* 4. Indispensable pour Alpine.js : masque les éléments x-cloak avant initialisation */
+[x-cloak] {
+    display: none !important;
+}

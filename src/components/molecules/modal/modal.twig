@@ -1,0 +1,45 @@
+{#
+  Factorise le fond semi-transparent, le centrage, la fermeture au clic extérieur (@click.away) et le bouton de fermeture pour les modales.
+#}
+
+{# Props :
+   - show_var     : nom de la variable booléenne Alpine (obligatoire)
+   - max_width    : largeur Tailwind (défaut: 'max-w-md')
+   - title        : titre statique (optionnel)
+   - title_x_text : expression Alpine pour un titre dynamique (optionnel)
+   - show_close   : affiche le bouton fermer (défaut: true)
+#}
+<div
+    x-show="{{ show_var }}"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+>
+  <div
+      class="bg-white rounded-2xl p-6 {{ max_width|default('max-w-md') }} w-full space-y-4 shadow-xl border border-slate-100"
+      @click.away="{{ show_var }} = false"
+  >
+    {% block header %}
+      <div class="flex items-center justify-between">
+        <h3
+            class="font-bold text-slate-800 text-base"
+            {% if title_x_text is defined %}x-text="{{ title_x_text }}"{% endif %}
+        >
+          {{ title|default('') }}
+        </h3>
+
+        {% if show_close ?? true %}
+          {% include '@components/atoms/button/button.twig' with {
+            variant: 'icon_close',
+            icon: 'fa-solid fa-xmark',
+            attr: {
+              '@click': show_var ~ ' = false',
+              'aria-label': 'Fermer'
+            }
+          } only %}
+        {% endif %}
+      </div>
+    {% endblock %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>

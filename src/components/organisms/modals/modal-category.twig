@@ -1,0 +1,33 @@
+{% embed '@components/molecules/modal/modal.twig' with {
+  show_var: 'showCategoryModal',
+  max_width: 'max-w-sm',
+  title_x_text: "catForm.id ? 'Modifier la Catégorie' : 'Nouvelle Catégorie'"
+} %}
+  {% block content %}
+    <form @submit.prevent="saveCategory()" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Nom de la catégorie</label>
+        <input type="text" x-model="catForm.name" required placeholder="Ex: Santé, Loisirs..." class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Couleur</label>
+        <input type="color" x-model="catForm.color" class="w-full h-10 border border-slate-200 rounded-xl cursor-pointer p-1 bg-white">
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        {% include '@components/atoms/button/button.twig' with {
+          variant: 'cancel',
+          label: 'Annuler',
+          attr: { '@click': 'showCategoryModal = false' }
+        } only %}
+
+        {% include '@components/atoms/button/button.twig' with {
+          type: 'submit',
+          variant: 'primary',
+          attr: { 'x-text': "catForm.id ? 'Modifier' : 'Créer'" }
+        } only %}
+      </div>
+    </form>
+  {% endblock %}
+{% endembed %}
