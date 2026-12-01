@@ -8,6 +8,7 @@ export default function financeApp() {
   return {
     // --- ÉTAT DE L'INTERFACE ---
     currentTab: 'accueil',
+    darkMode: document.documentElement.classList.contains('dark'),
     selectedYear: new Date().getFullYear(),
     selectedMonth: new Date().getMonth(),
     transactionFilterMonth: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,

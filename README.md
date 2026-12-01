@@ -1,6 +1,6 @@
 # MonBudget — Gestionnaire de Finances Personnelles
 
-**MonBudget** est une application web légère de suivi budgétaire personnel, construite avec **Vite**, **Twig (Vituum)**, **Tailwind CSS v4** et **Alpine.js**. Elle fonctionne entièrement côté client (sans base de données distante) avec une persistance locale dans le navigateur (`localStorage`) et un système complet d'import/export (**JSON**, **YAML**, **CSV**).
+**MonBudget** est une application web légère de suivi budgétaire personnel, construite avec **Vite**, **Twig (Vituum)**, **Tailwind CSS v4** et **Alpine.js**. Elle fonctionne entièrement côté client (sans base de données distante) avec une persistance locale dans le navigateur (`localStorage`), un **mode sombre**, un support **PWA** (installable sur mobile) et un système complet d'import/export (**JSON**, **YAML**, **CSV**).
 
 ---
 
@@ -14,6 +14,7 @@
 6. [Système d'Export](#6-système-dexport)
 7. [Système d'Import (JSON & YAML)](#7-système-dimport-json--yaml)
 8. [Structure attendue des fichiers de configuration](#8-structure-attendue-des-fichiers-de-configuration)
+9. [Déploiement (Netlify) & Installation mobile (PWA)](#9-déploiement-netlify--installation-mobile-pwa)
 
 ---
 
@@ -36,6 +37,9 @@
   * Gestion personnalisée des catégories (nom, couleur, protection des catégories par défaut).
   * Importation de configuration (`.json`, `.yaml`, `.yml`).
   * Exportation de sauvegarde complète (`.json`) ou tableur (`.csv`).
+* **Confort & Expérience Mobile** :
+  * **Mode Sombre (Dark Mode)** : détection automatique de la préférence système + bouton bascule dans l'en-tête avec mémorisation dans le `localStorage` et script anti-flash au chargement.
+  * **PWA (Progressive Web App)** : installable sur l'écran d'accueil Android et iOS comme une application native.
 
 ---
 
@@ -45,7 +49,7 @@
 | :--- | :--- |
 | **Vite** | Bundler et serveur de développement ultra-rapide |
 | **Vituum + `@vituum/vite-plugin-twig`** | Compilation des templates Twig en HTML statique |
-| **Tailwind CSS v4** | Styles utilitaires et design responsive |
+| **Tailwind CSS v4** | Styles utilitaires, design responsive et mode sombre (`@custom-variant dark`) |
 | **Alpine.js** | Réactivité de l'interface, modales et gestion d'état |
 | **js-yaml** | Lecture et parsing des fichiers YAML et JSON lors de l'import |
 | **Font Awesome 6** | Icônes de l'interface |
@@ -57,26 +61,31 @@
 Le projet suit une approche **Atomic Design** pour les templates Twig et une **architecture modulaire** pour le JavaScript :
 
 ```text
-_gemini_app_finances_twig/
+monbudget-app/
+├── .gitignore                                # Fichiers exclus de Git (node_modules, dist, .idea...)
 ├── exemple_config.json                       # Exemple de configuration prête à importer (JSON)
 ├── exemple_config.yml                        # Exemple de configuration prête à importer (YAML)
 ├── package.json                              # Dépendances et scripts npm
 ├── vite.config.js                            # Configuration Vite, Vituum, Tailwind et alias Twig
 ├── README.md                                 # Documentation du projet
+├── public/                                   # Fichiers statiques copiés tels quels dans dist/
+│   ├── manifest.json                         # Manifeste PWA (nom, couleurs, mode plein écran)
+│   ├── icon.svg                              # Icône vectorielle (navigateurs & Android)
+│   └── icon-192.png                          # Icône PNG 192x192 (iOS & Android)
 └── src/
     ├── js/
     │   ├── app.js                            # Point d'entrée Alpine.js + auto-import des composants
     │   ├── financeApp.js                     # État initial réactif + assemblage des modules
     │   └── finance/
     │       ├── utils.js                      # Constantes (mois) et formatage (monnaie, dates)
-    │       ├── storage.js                    # Persistance localStorage, solde et mensualités échues
+    │       ├── storage.js                    # Persistance localStorage, thème sombre, solde et mensualités échues
     │       ├── importExport.js               # Import JSON/YAML et exports JSON/CSV
     │       ├── calculations.js               # Prévisionnel mensuel, filtres et totaux
     │       └── crud.js                       # Modales et opérations Ajout / Édition / Suppression
     ├── styles/
-    │   └── app.css                           # Configuration Tailwind v4, tokens et [x-cloak]
+    │   └── app.css                           # Configuration Tailwind v4, tokens, mode sombre et [x-cloak]
     ├── layouts/
-    │   └── base.twig                         # Squelette HTML global (polices, icônes, assets)
+    │   └── base.twig                         # Squelette HTML global (PWA, anti-flash dark mode, polices, icônes)
     ├── pages/
     │   └── index.twig                        # Page principale assemblant l'application
     └── components/
@@ -85,21 +94,26 @@ _gemini_app_finances_twig/
         │       └── button.twig               # Bouton réutilisable multi-variantes
         ├── molecules/
         │   ├── finance-item/
-        │   │   └── finance-item.twig         # Ligne responsive (transaction ou mensualité)
+        │   │   └── finance-item.twig         # Ligne responsive autonome (transaction ou mensualité)
         │   ├── modal/
-        │   │   └── modal.twig                # Conteneur de modale réutilisable
+        │   │   └── modal.twig                # Conteneur de modale réutilisable (header + bouton fermer)
         │   └── stat-card/
         │       └── stat-card.twig            # Carte de résumé (Crédits / Dépenses / Différence)
         └── organisms/
             ├── header/
-            │   └── header.twig               # En-tête sticky et navigation par onglets
+            │   └── header.twig               # En-tête sticky, navigation par onglets et bascule dark mode
             ├── tabs/
             │   ├── tab-accueil.twig          # Onglet 1 : Tableau de bord
             │   ├── tab-mensualites.twig      # Onglet 2 : Mensualités fixes
             │   ├── tab-transactions.twig     # Onglet 3 : Historique & filtres
             │   └── tab-parametres.twig       # Onglet 4 : Configuration, import/export, catégories
             └── modals/
-                └── app-modals.twig           # Ensemble des 5 modales de l'application
+                ├── app-modals.twig           # Point d'entrée incluant les 5 modales
+                ├── modal-balance.twig        # Modale d'ajustement du solde de référence
+                ├── modal-delete.twig         # Modale de confirmation de suppression
+                ├── modal-transaction.twig    # Modale d'ajout / modification de transaction
+                ├── modal-mensualite.twig     # Modale d'ajout / modification de mensualité
+                └── modal-category.twig       # Modale d'ajout / modification de catégorie
 ```
 
 ---
@@ -140,7 +154,9 @@ npm run preview
 ## 5. Fonctionnement des calculs et du stockage
 
 ### Persistance locale (`localStorage`)
-Toutes les données sont enregistrées automatiquement à chaque action dans le `localStorage` du navigateur sous la clé **`finances_data_v2`**. Aucune donnée n'est envoyée sur un serveur externe.
+Toutes les données sont enregistrées automatiquement dans le navigateur sans serveur externe :
+* **`finances_data_v2`** : stocke le solde initial, les catégories, les mensualités, les transactions et le suivi des mensualités déjà passées.
+* **`theme`** : stocke la préférence d'affichage (`"dark"` ou `"light"`).
 
 ### Logique du solde et des mensualités
 * **Solde de référence (`soldeInitial`)** : représente votre budget actuel réel. Il est mis à jour immédiatement lors de l'ajout, la modification ou la suppression d'une transaction.
@@ -229,3 +245,20 @@ Les fichiers `.json` et `.yml` partagent exactement la même structure d'objet r
 Deux fichiers complets sont fournis à la racine du dépôt :
 * **`exemple_config.json`** — exemple au format JSON
 * **`exemple_config.yml`** — exemple équivalent au format YAML
+
+---
+
+## 9. Déploiement (Netlify) & Installation mobile (PWA)
+
+### Déploiement automatique sur Netlify
+1. Connectez votre dépôt GitHub sur [netlify.com](https://www.netlify.com/) (**Add new site → Import an existing project**).
+2. Configurez les paramètres de build :
+   * **Branch to deploy** : `main`
+   * **Build command** : `npm run build`
+   * **Publish directory** : `dist`
+3. Chaque `git push` sur la branche `main` déclenchera automatiquement un nouveau déploiement.
+
+### Installer l'application sur téléphone (PWA)
+Une fois déployée en HTTPS (via Netlify) :
+* **Android (Chrome)** : menu `⋮` en haut à droite → **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
+* **iPhone (Safari)** : bouton **Partager** → **Sur l'écran d'accueil**.

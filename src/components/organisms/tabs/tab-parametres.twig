@@ -90,18 +90,18 @@
         <i class="fa-solid fa-tags text-emerald-600"></i>
         Gestion des Catégories
       </h3>
-      <button @click="openCategoryModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+      <button @click="openCategoryModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:text-slate-500! rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-plus text-[10px]"></i> Nouvelle
       </button>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <template x-for="cat in categories" :key="cat.id">
-        <div class="p-3 border border-slate-100 rounded-xl flex items-center justify-between bg-slate-50/50">
+        <div class="p-3 border border-slate-100 rounded-xl flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <span class="w-3.5 h-3.5 rounded-full shrink-0" :style="{ backgroundColor: cat.color }"></span>
             <span class="text-xs font-semibold text-slate-700" x-text="cat.name"></span>
-            <span x-show="cat.isDefault" class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">Défaut</span>
+            <span x-show="cat.isDefault" class="text-[9px] bg-slate-200 text-slate-600 dark:text-slate-500! px-1.5 py-0.5 rounded font-bold">Défaut</span>
           </div>
           <div class="flex items-center gap-1">
             <button @click="openCategoryModal(cat)" class="text-slate-400 hover:text-emerald-600 p-1 rounded transition cursor-pointer" title="Modifier la catégorie">

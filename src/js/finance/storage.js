@@ -84,5 +84,11 @@ export const storageMethods = {
     this.soldeInitial = Math.round(Number(this.tempBalance) * 100) / 100;
     this.saveInitialBalance();
     this.showBalanceModal = false;
+  },
+
+  toggleDarkMode() {
+    this.darkMode = !this.darkMode;
+    document.documentElement.classList.toggle('dark', this.darkMode);
+    localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
   }
 };

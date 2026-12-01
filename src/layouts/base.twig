@@ -1,10 +1,29 @@
 <!DOCTYPE html>
-<html lang="fr" class="h-full bg-slate-50">
+<html lang="fr" class="h-full bg-slate-50 dark:bg-slate-950">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   {# Titre dynamique avec valeur par défaut #}
   <title>{{ title|default('Gestionnaire de Finances Personnelles') }}</title>
+
+  {# Configuration PWA (Installation sur mobile) #}
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="theme-color" content="#059669">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MonBudget">
+
+  {# Anti-flash Mode Sombre : applique .dark avant le rendu #}
+  <script>
+    if (
+      localStorage.getItem('theme') === 'dark' ||
+      (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    ) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
 
   {# Font Awesome Icons (CDN) #}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -23,7 +42,7 @@
 
 {# Les attributs Alpine (x-data, x-init) peuvent être injectés par la page enfant #}
 <body
-    class="font-sans antialiased text-slate-800 bg-slate-50 min-h-full flex flex-col pb-20 sm:pb-8"
+    class="font-sans antialiased text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 min-h-full flex flex-col pb-20 sm:pb-8 transition-colors duration-200"
     {% block body_attrs %}{% endblock %}
 >
 {% block body %}{% endblock %}

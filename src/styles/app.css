@@ -30,3 +30,35 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* Adaptation globale des cartes, bordures et champs en mode sombre */
+.dark .bg-white {
+    background-color: var(--color-slate-900);
+}
+
+.dark .border-slate-200,
+.dark .border-slate-200\/80,
+.dark .border-slate-100 {
+    border-color: var(--color-slate-800);
+}
+
+.dark .divide-slate-100 > :not(:last-child) {
+    border-color: var(--color-slate-800);
+}
+
+.dark .text-slate-800,
+.dark .text-slate-900 {
+    color: var(--color-slate-100);
+}
+
+.dark .text-slate-600,
+.dark .text-slate-700 {
+    color: var(--color-slate-300);
+}
+
+.dark input,
+.dark select {
+    background-color: var(--color-slate-800);
+    border-color: var(--color-slate-700);
+    color: var(--color-slate-100);
+}
