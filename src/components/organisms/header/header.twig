@@ -1,45 +1,46 @@
 {% set nav_items = [
-  { id: 'accueil',      label: 'Accueil',      icon: 'fa-solid fa-house',         label_class: 'hidden xs:inline' },
-  { id: 'mensualites',  label: 'Mensualités',  icon: 'fa-solid fa-calendar-days', label_class: '' },
-  { id: 'transactions', label: 'Transactions', icon: 'fa-solid fa-receipt',       label_class: '' },
-  { id: 'parametres',   label: 'Paramètres',   icon: 'fa-solid fa-gear',          label_class: 'hidden sm:inline' }
+  { id: 'accueil',      label: 'Accueil',      icon: 'fa-solid fa-house' },
+  { id: 'mensualites',  label: 'Mensualités',  icon: 'fa-solid fa-calendar-days' },
+  { id: 'transactions', label: 'Transactions', icon: 'fa-solid fa-receipt' },
+  { id: 'parametres',   label: 'Paramètres',   icon: 'fa-solid fa-gear' }
 ] %}
 
-<header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm py-2 px-4 sm:px-8 transition-all">
+<header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm py-2 px-3 sm:px-8 transition-all">
   <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
     {# Logo & Titre #}
-    <div class="flex items-center space-x-2">
-      <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
-        <i class="fa-solid fa-wallet text-sm"></i>
+    <div class="flex items-center space-x-2 shrink-0">
+      <div class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold shadow-sm">
+        <i class="fa-solid fa-wallet text-base sm:text-sm"></i>
       </div>
       <button @click="currentTab = 'accueil'" class="cursor-pointer">
-        <span class="font-bold text-slate-800 text-base sm:text-lg tracking-tight hidden sm:inline">MonBudget</span>
+        <span class="font-bold text-slate-800 dark:text-white text-base sm:text-lg tracking-tight hidden sm:inline">MonBudget</span>
       </button>
     </div>
 
     {# Navigation + Bouton Dark Mode #}
-    <div class="flex items-center gap-1 sm:gap-2">
-      <nav class="flex items-center space-x-1 sm:space-x-2">
+    <div class="flex items-center gap-2">
+      <nav class="flex items-center gap-2">
         {% for item in nav_items %}
           <button
               @click="currentTab = '{{ item.id }}'"
               :class="currentTab === '{{ item.id }}' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'"
-              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer"
+              class="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-xl sm:rounded-lg text-base sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
               title="{{ item.label }}"
+              aria-label="{{ item.label }}"
           >
             <i class="{{ item.icon }}"></i>
-            <span class="{{ item.label_class }}">{{ item.label }}</span>
+            <span class="hidden sm:inline">{{ item.label }}</span>
           </button>
         {% endfor %}
       </nav>
 
       {# Séparateur discret #}
-      <div class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
+      <div class="w-px h-6 sm:h-5 bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0"></div>
 
       {# Bouton Bascule Mode Sombre #}
       <button
           @click="toggleDarkMode()"
-          class="w-8 h-8 rounded-lg text-slate-500 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center cursor-pointer"
+          class="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg text-base sm:text-sm text-slate-500 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center cursor-pointer shrink-0"
           :title="darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'"
           aria-label="Changer le thème"
       >
