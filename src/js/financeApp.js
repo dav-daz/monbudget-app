@@ -18,6 +18,7 @@ export default function financeApp() {
     // --- DONNÉES MÉTIER ---
     soldeInitial: '',
     processedMensualites: [],
+    pausedMensualites: [], // Clés "AAAA-M_id" des mensualités en pause ce mois-ci
     categories: [],
     mensualites: [],
     transactions: [],

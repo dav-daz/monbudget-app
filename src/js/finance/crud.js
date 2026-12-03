@@ -28,6 +28,7 @@ export const crudMethods = {
           this.processedMensualites = this.processedMensualites.filter(k => k !== key);
         }
         this.mensualites = this.mensualites.filter(item => item.id !== this.deleteTargetId);
+        this.pausedMensualites = this.pausedMensualites.filter(k => k !== key);
       }
     } else if (this.deleteTargetType === 'transaction') {
       const t = this.transactions.find(item => item.id === this.deleteTargetId);
@@ -156,5 +157,43 @@ export const crudMethods = {
     }
     this.saveData();
     this.showCategoryModal = false;
-  }
+  },
+
+  // Met en pause ou reprend une mensualité uniquement pour le mois en cours
+  togglePauseMensualite(m) {
+    const key = this.getMensualiteMonthKey(m.id);
+    const isPaused = this.pausedMensualites.includes(key);
+    const impact = m.type === 'credit' ? m.amount : -m.amount;
+
+    if (isPaused) {
+      // Reprise : on retire la pause
+      this.pausedMensualites = this.pausedMensualites.filter(k => k !== key);
+      // Si la date d'échéance est déjà atteinte ce mois-ci, on l'applique immédiatement
+      if (m.day <= this.getCurrentDay() && !this.processedMensualites.includes(key)) {
+        this.soldeInitial = Math.round((this.soldeInitial + impact) * 100) / 100;
+        this.processedMensualites.push(key);
+      }
+    } else {
+      // Mise en pause : on ajoute la clé
+      this.pausedMensualites.push(key);
+      // Si elle était déjà passée (ou forcée) ce mois-ci, on annule son impact sur le solde
+      if (this.processedMensualites.includes(key)) {
+        this.soldeInitial = Math.round((this.soldeInitial - impact) * 100) / 100;
+        this.processedMensualites = this.processedMensualites.filter(k => k !== key);
+      }
+    }
+
+    this.saveData();
+  },
+
+  // Force le passage d'une mensualité avant son jour prévu (sans modifier m.day)
+  forcePassMensualite(m) {
+    const key = this.getMensualiteMonthKey(m.id);
+    if (this.processedMensualites.includes(key) || this.pausedMensualites.includes(key)) return;
+
+    const impact = m.type === 'credit' ? m.amount : -m.amount;
+    this.soldeInitial = Math.round((this.soldeInitial + impact) * 100) / 100;
+    this.processedMensualites.push(key);
+    this.saveData();
+  },
 };

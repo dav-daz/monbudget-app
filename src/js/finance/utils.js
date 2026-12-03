@@ -33,5 +33,11 @@ export const utilsMethods = {
     if (!dateStr) return '';
     const [y, m, d] = dateStr.split('-');
     return `${d}/${m}/${y}`;
-  }
+  },
+
+  // Génère la clé unique d'une mensualité pour le mois réel en cours (ex: "2026-12_m-1")
+  getMensualiteMonthKey(id) {
+    const now = new Date();
+    return `${now.getFullYear()}-${now.getMonth() + 1}_${id}`;
+  },
 };

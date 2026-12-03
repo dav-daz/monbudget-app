@@ -10,7 +10,7 @@
 <div
     class="{{ compact ? 'py-3 px-2 rounded-lg' : 'p-3.5 sm:p-4' }} flex {{ show_actions ? 'flex-col sm:flex-row sm:items-center' : 'items-center' }} justify-between gap-2.5 sm:gap-3"
     {% if is_mensualite %}
-      :class="isPassedInMonth({{ item_var }}.day) ? 'dark:opacity-35 opacity-55' : ''"
+      :class="(isPassedInMonth({{ item_var }}) || isMensualitePaused({{ item_var }})) ? 'dark:opacity-35 opacity-55' : ''"
     {% endif %}
 >
   {# PARTIE GAUCHE : Badge/Icône + Libellé + Métadonnées #}
@@ -19,10 +19,19 @@
       {# Badge Jour du mois (Mensualités) #}
       <div
           class="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 border not-dark"
-          :class="isPassedInMonth({{ item_var }}.day) ? 'bg-slate-200/70 border-slate-300 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-700'"
+          :class="isMensualitePaused({{ item_var }})
+            ? 'bg-amber-100/70 border-amber-300 text-amber-700'
+            : (isPassedInMonth({{ item_var }}) ? 'bg-slate-200/70 border-slate-300 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-700')"
       >
-        <span class="text-[10px] uppercase font-bold tracking-tighter leading-none">Jour</span>
-        <span class="text-sm font-extrabold leading-none mt-0.5" x-text="{{ item_var }}.day"></span>
+        <template x-if="isMensualitePaused({{ item_var }})">
+          <i class="fa-solid fa-pause text-sm"></i>
+        </template>
+        <template x-if="!isMensualitePaused({{ item_var }})">
+          <div class="flex flex-col items-center">
+            <span class="text-[10px] uppercase font-bold tracking-tighter leading-none">Jour</span>
+            <span class="text-sm font-extrabold leading-none mt-0.5" x-text="{{ item_var }}.day"></span>
+          </div>
+        </template>
       </div>
     {% else %}
       {# Icône Crédit / Débit (Transactions) #}
@@ -37,16 +46,27 @@
       </div>
     {% endif %}
 
-    {# Libellé, badge "Passé", date et catégorie #}
+    {# Libellé, badges "Passé" / "En pause", date et catégorie #}
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
-        <p class="{{ compact ? 'font-medium' : 'font-semibold' }} text-slate-800 text-sm" x-text="{{ item_var }}.label"></p>
+        <p
+            class="{{ compact ? 'font-medium' : 'font-semibold' }} text-slate-800 text-sm"
+            {% if is_mensualite %}:class="isMensualitePaused({{ item_var }}) ? 'line-through' : ''"{% endif %}
+            x-text="{{ item_var }}.label"
+        ></p>
+
         {% if is_mensualite %}
           <span
-              x-show="isPassedInMonth({{ item_var }}.day)"
+              x-show="isPassedInMonth({{ item_var }})"
               class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wider shrink-0 not-dark"
           >
             Passé
+          </span>
+          <span
+              x-show="isMensualitePaused({{ item_var }})"
+              class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 uppercase tracking-wider shrink-0 flex items-center gap-1 not-dark"
+          >
+            <i class="fa-solid fa-pause text-[9px]"></i> En pause
           </span>
         {% endif %}
       </div>
@@ -68,14 +88,38 @@
   {# PARTIE DROITE : Montant + Actions #}
   <div class="flex items-center {{ show_actions ? 'justify-between sm:justify-end pl-13 sm:pl-0 pt-1 sm:pt-0 border-t border-slate-100 sm:border-0' : 'justify-end' }} gap-2 shrink-0">
     <div
-        class="font-bold {{ compact ? 'text-sm' : 'text-sm sm:text-base' }} text-right {{ show_actions ? 'sm:mr-1' : '' }}"
+        class="font-bold tabular-nums {{ compact ? 'text-sm' : 'text-sm sm:text-base' }} text-right {{ show_actions ? 'sm:mr-1' : '' }}"
         :class="{{ item_var }}.type === 'credit' ? 'text-emerald-600' : 'text-slate-800'"
     >
       <span x-text="({{ item_var }}.type === 'credit' ? '+' : '-') + formatMoney({{ item_var }}.amount) + ' €'"></span>
     </div>
 
     {% if show_actions %}
-      <div class="flex items-center gap-1">
+      <div class="flex items-center justify-end gap-1 {{ is_mensualite ? 'sm:w-[140px]' : 'sm:w-[68px]' }}">
+        {% if is_mensualite %}
+          {# Forcer le passage avant le jour prévu #}
+          <button
+              x-show="!isPassedInMonth({{ item_var }}) && !isMensualitePaused({{ item_var }})"
+              @click.stop="forcePassMensualite({{ item_var }})"
+              class="w-8 h-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition flex items-center justify-center cursor-pointer"
+              title="Forcer le passage maintenant"
+          >
+            <i class="fa-solid fa-forward-step text-xs"></i>
+          </button>
+
+          {# Mettre en pause / Reprendre pour ce mois #}
+          <button
+              @click.stop="togglePauseMensualite({{ item_var }})"
+              class="w-8 h-8 rounded-lg transition flex items-center justify-center cursor-pointer"
+              :class="isMensualitePaused({{ item_var }})
+                ? 'text-amber-600 bg-amber-50 hover:bg-amber-100 not-dark'
+                : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'"
+              :title="isMensualitePaused({{ item_var }}) ? 'Reprendre ce mois-ci' : 'Mettre en pause ce mois-ci'"
+          >
+            <i :class="isMensualitePaused({{ item_var }}) ? 'fa-solid fa-play' : 'fa-solid fa-pause'" class="text-xs"></i>
+          </button>
+        {% endif %}
+
         <button
             @click.stop="{{ edit_action }}"
             class="w-8 h-8 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition flex items-center justify-center cursor-pointer"

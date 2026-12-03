@@ -22,13 +22,15 @@
 
 * **Tableau de bord (Accueil)** :
   * Navigation mois par mois (passé, présent, futur) avec bouton de retour rapide au mois en cours.
-  * Suivi du **Budget Actuel**, du **Reste à passer** (mensualités non encore échues) et du **Prévisionnel Fin de Mois**.
+  * Suivi du **Budget Actuel**, du **Reste à passer** (mensualités non encore échues et non mises en pause) et du **Prévisionnel Fin de Mois**.
   * Ajustement rapide du solde de référence.
   * Aperçu des **5 dernières transactions** du mois affiché.
 * **Mensualités automatiques** :
   * Gestion des revenus fixes (`credit`) et dépenses fixes (`debit`) avec jour d'échéance (1 à 31).
   * Comptabilisation automatique dans le solde dès que le jour d'échéance est atteint.
-  * Totaux automatiques (Crédits fixes, Dépenses fixes, Solde fixe).
+  * **Mise en pause mensuelle** : possibilité de mettre en pause une mensualité uniquement pour le mois en cours (avec badge et picto dédié). Elle est alors exclue du *Reste à passer*, du *Prévisionnel* et des cartes de totaux, et reprend automatiquement son cycle normal le mois suivant.
+  * **Passage forcé (anticipé)** : possibilité de forcer une mensualité à passer avant son jour prévu. Son montant est immédiatement appliqué au solde et son affichage bascule en « Passé » sans modifier sa date habituelle pour les mois suivants.
+  * Totaux automatiques (Crédits fixes, Dépenses fixes, Solde fixe) recalculés dynamiquement selon les mensualités actives.
 * **Transactions** :
   * Ajout, modification et suppression de transactions ponctuelles.
   * Affichage par défaut sur le **mois en cours** et filtrage dynamique sur les **mois précédents** (ou l'historique complet).
@@ -77,11 +79,11 @@ monbudget-app/
     │   ├── app.js                            # Point d'entrée Alpine.js + auto-import des composants
     │   ├── financeApp.js                     # État initial réactif + assemblage des modules
     │   └── finance/
-    │       ├── utils.js                      # Constantes (mois) et formatage (monnaie, dates)
+    │       ├── utils.js                      # Constantes (mois), clés mensuelles et formatage (monnaie, dates)
     │       ├── storage.js                    # Persistance localStorage, thème sombre, solde et mensualités échues
     │       ├── importExport.js               # Import JSON/YAML et exports JSON/CSV
-    │       ├── calculations.js               # Prévisionnel mensuel, filtres et totaux
-    │       └── crud.js                       # Modales et opérations Ajout / Édition / Suppression
+    │       ├── calculations.js               # Prévisionnel mensuel, états des mensualités, filtres et totaux
+    │       └── crud.js                       # Modales, pause/passage forcé et opérations Ajout / Édition / Suppression
     ├── styles/
     │   └── app.css                           # Configuration Tailwind v4, tokens, mode sombre et [x-cloak]
     ├── layouts/
@@ -94,7 +96,7 @@ monbudget-app/
         │       └── button.twig               # Bouton réutilisable multi-variantes
         ├── molecules/
         │   ├── finance-item/
-        │   │   └── finance-item.twig         # Ligne responsive autonome (transaction ou mensualité)
+        │   │   └── finance-item.twig         # Ligne responsive autonome (transaction ou mensualité, actions pause/forcer)
         │   ├── modal/
         │   │   └── modal.twig                # Conteneur de modale réutilisable (header + bouton fermer)
         │   └── stat-card/
@@ -155,14 +157,18 @@ npm run preview
 
 ### Persistance locale (`localStorage`)
 Toutes les données sont enregistrées automatiquement dans le navigateur sans serveur externe :
-* **`finances_data_v2`** : stocke le solde initial, les catégories, les mensualités, les transactions et le suivi des mensualités déjà passées.
+* **`finances_data_v2`** : stocke le solde initial, les catégories, les mensualités, les transactions, ainsi que le suivi mensuel des mensualités passées (`processedMensualites`) et mises en pause (`pausedMensualites`).
 * **`theme`** : stocke la préférence d'affichage (`"dark"` ou `"light"`).
 
 ### Logique du solde et des mensualités
 * **Solde de référence (`soldeInitial`)** : représente votre budget actuel réel. Il est mis à jour immédiatement lors de l'ajout, la modification ou la suppression d'une transaction.
-* **Passage automatique des mensualités** : à l'ouverture de l'application, chaque mensualité dont le jour (`day`) est inférieur ou égal au jour actuel du mois est automatiquement appliquée au solde une seule fois (suivie via `processedMensualites`).
+* **Passage automatique des mensualités** : à l'ouverture de l'application, chaque mensualité dont le jour (`day`) est inférieur ou égal au jour actuel du mois (et qui n'est pas en pause) est automatiquement appliquée au solde une seule fois, suivie par une clé mensuelle `AAAA-M_id` dans `processedMensualites`.
+* **Pause et passage forcé (portée mensuelle)** :
+  * Mettre en pause une mensualité enregistre sa clé `AAAA-M_id` dans `pausedMensualites` (et annule son impact sur le solde si elle était déjà passée ce mois-ci).
+  * Forcer le passage d'une mensualité applique immédiatement son montant au solde et ajoute sa clé dans `processedMensualites`, sans altérer son jour d'échéance (`day`).
+  * Dès le 1er du mois suivant, la clé `AAAA-M_id` change automatiquement : les pauses et passages forcés du mois précédent n'ont plus d'effet.
 * **Prévisionnel fin de mois** :
-  * Pour le **mois en cours** : `Budget Actuel + Somme nette des mensualités restantes (jour > aujourd'hui)`.
+  * Pour le **mois en cours** : `Budget Actuel + Somme nette des mensualités restantes (jour > aujourd'hui, non forcées et non en pause)`.
   * Pour les **mois futurs** : calcul en chaîne en reportant le prévisionnel de fin de mois précédent + total net de toutes les mensualités.
 
 ---

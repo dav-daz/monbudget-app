@@ -38,13 +38,23 @@ export const calculationMethods = {
     this.checkPassedMensualites();
   },
 
-  isPassedInMonth(day) {
+  // Vérifie si une mensualité est mise en pause pour le mois réel en cours
+  isMensualitePaused(m) {
+    if (!this.isCurrentRealMonth()) return false;
+    return this.pausedMensualites.includes(this.getMensualiteMonthKey(m.id));
+  },
+
+  // Vérifie si une mensualité est passée (automatiquement ou par passage forcé)
+  isPassedInMonth(m) {
     if (!this.isCurrentRealMonth()) {
       const now = new Date();
       const target = new Date(this.selectedYear, this.selectedMonth, 1);
       return target < new Date(now.getFullYear(), now.getMonth(), 1);
     }
-    return day <= this.getCurrentDay();
+    const key = this.getMensualiteMonthKey(m.id);
+    // Une mensualité en pause n'est jamais considérée comme passée
+    if (this.pausedMensualites.includes(key)) return false;
+    return this.processedMensualites.includes(key) || m.day <= this.getCurrentDay();
   },
 
   // --- PRÉVISIONNEL ---
@@ -97,10 +107,16 @@ export const calculationMethods = {
     return budgetActuel + totalMensualitesNet;
   },
 
+  // Calcule le "Reste à passer" en excluant les mensualités déjà passées/forcées et celles en pause
   getMensualitesRestantesTotal() {
     const currentDay = this.getCurrentDay();
     return this.mensualites
-      .filter(m => m.day > currentDay)
+      .filter(m => {
+        const key = this.getMensualiteMonthKey(m.id);
+        const isProcessed = this.processedMensualites.includes(key);
+        const isPaused = this.pausedMensualites.includes(key);
+        return !isProcessed && !isPaused && m.day > currentDay;
+      })
       .reduce((acc, m) => m.type === 'credit' ? acc + m.amount : acc - m.amount, 0);
   },
 
@@ -153,11 +169,15 @@ export const calculationMethods = {
   },
 
   getTotalMensualitesCredits() {
-    return this.mensualites.filter(m => m.type === 'credit').reduce((a, m) => a + m.amount, 0);
+    return this.mensualites
+      .filter(m => m.type === 'credit' && !this.isMensualitePaused(m))
+      .reduce((a, m) => a + m.amount, 0);
   },
 
   getTotalMensualitesDepenses() {
-    return this.mensualites.filter(m => m.type === 'debit').reduce((a, m) => a + m.amount, 0);
+    return this.mensualites
+      .filter(m => m.type === 'debit' && !this.isMensualitePaused(m))
+      .reduce((a, m) => a + m.amount, 0);
   },
 
   getSortedMensualites() {

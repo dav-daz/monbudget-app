@@ -9,6 +9,7 @@ export const storageMethods = {
         this.mensualites = parsed.mensualites ?? this.mensualites;
         this.transactions = parsed.transactions ?? this.transactions;
         this.processedMensualites = parsed.processedMensualites ?? [];
+        this.pausedMensualites = parsed.pausedMensualites ?? [];
 
         if (!parsed.isVersion3) {
           const txNet = this.transactions.reduce((acc, t) => t.type === 'credit' ? acc + t.amount : acc - t.amount, 0);
@@ -29,20 +30,21 @@ export const storageMethods = {
       mensualites: this.mensualites,
       transactions: this.transactions,
       processedMensualites: this.processedMensualites,
+      pausedMensualites: this.pausedMensualites,
       isVersion3: true
     }));
   },
 
   checkPassedMensualites() {
-    const now = new Date();
-    const curYear = now.getFullYear();
-    const curMonth = now.getMonth();
-    const curDay = now.getDate();
-
+    const curDay = this.getCurrentDay();
     let hasChanged = false;
+
     this.mensualites.forEach(m => {
-      const key = `${curYear}-${curMonth + 1}_${m.id}`;
-      if (m.day <= curDay && !this.processedMensualites.includes(key)) {
+      const key = this.getMensualiteMonthKey(m.id);
+      const isPaused = this.pausedMensualites.includes(key);
+      const isProcessed = this.processedMensualites.includes(key);
+
+      if (m.day <= curDay && !isProcessed && !isPaused) {
         const impact = m.type === 'credit' ? m.amount : -m.amount;
         this.soldeInitial = Math.round((this.soldeInitial + impact) * 100) / 100;
         this.processedMensualites.push(key);
@@ -57,17 +59,11 @@ export const storageMethods = {
     if (this.soldeInitial === '' || isNaN(this.soldeInitial)) this.soldeInitial = 0;
     this.soldeInitial = Math.round(Number(this.soldeInitial) * 100) / 100;
 
-    const now = new Date();
-    const curYear = now.getFullYear();
-    const curMonth = now.getMonth();
-    const curDay = now.getDate();
-
+    const curDay = this.getCurrentDay();
     this.mensualites.forEach(m => {
-      if (m.day <= curDay) {
-        const key = `${curYear}-${curMonth + 1}_${m.id}`;
-        if (!this.processedMensualites.includes(key)) {
-          this.processedMensualites.push(key);
-        }
+      const key = this.getMensualiteMonthKey(m.id);
+      if (m.day <= curDay && !this.pausedMensualites.includes(key) && !this.processedMensualites.includes(key)) {
+        this.processedMensualites.push(key);
       }
     });
 
