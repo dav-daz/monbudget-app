@@ -112,7 +112,7 @@
               @click.stop="togglePauseMensualite({{ item_var }})"
               class="w-8 h-8 rounded-lg transition flex items-center justify-center cursor-pointer"
               :class="isMensualitePaused({{ item_var }})
-                ? 'text-amber-600 bg-amber-50 hover:bg-amber-100 not-dark'
+                ? 'text-amber-600 hover:bg-amber-100 not-dark'
                 : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'"
               :title="isMensualitePaused({{ item_var }}) ? 'Reprendre ce mois-ci' : 'Mettre en pause ce mois-ci'"
           >

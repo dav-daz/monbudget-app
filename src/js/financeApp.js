@@ -29,6 +29,18 @@ export default function financeApp() {
     showCategoryModal: false,
     showDeleteModal: false,
     showBalanceModal: false,
+
+    // Retourne true si au moins une modale est ouverte
+    get hasOpenModal() {
+      return (
+        this.showTransactionModal ||
+        this.showMensualiteModal ||
+        this.showCategoryModal ||
+        this.showDeleteModal ||
+        this.showBalanceModal
+      );
+    },
+
     tempBalance: 0,
 
     // --- SUPPRESSION ---

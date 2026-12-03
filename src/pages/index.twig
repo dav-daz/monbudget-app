@@ -3,7 +3,11 @@
 {% set title = 'MonBudget — Gestionnaire de Finances Personnelles' %}
 
 {# Injecte le contrôleur Alpine.js sur la balise <body> du layout #}
-{% block body_attrs %}x-data="financeApp()" x-init="initApp()"{% endblock %}
+{% block body_attrs %}
+  x-data="financeApp()"
+  x-init="initApp()"
+  :class="{ 'overflow-hidden': hasOpenModal }"
+{% endblock %}
 
 {% block body %}
   {# En-tête sticky et navigation #}
