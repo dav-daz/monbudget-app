@@ -18,10 +18,10 @@
     --radius-card: 0.75rem;
 }
 
-/* 2. Activer le mode sombre par classe (pratique pour le piloter avec Alpine.js) */
+/* 2. Activer le mode sombre par classe (pour le pilotage avec Alpine.js) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* 3. Créer vos propres classes utilitaires réutilisables (compatibles hover:, focus:, dark:) */
+/* 3. Propres classes utilitaires réutilisables (compatibles hover:, focus:, dark:) */
 @utility focus-ring {
     @apply focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
 }
@@ -38,7 +38,7 @@
 
 .dark .border-slate-200,
 .dark .border-slate-200\/80,
-.dark .border-slate-100 {
+.dark .border-slate-100:not(.not-dark) {
     border-color: var(--color-slate-800);
 }
 
@@ -51,7 +51,7 @@
     color: var(--color-slate-100);
 }
 
-.dark .text-slate-600,
+.dark .text-slate-600:not(.not-dark),
 .dark .text-slate-700 {
     color: var(--color-slate-300);
 }

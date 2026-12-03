@@ -8,9 +8,9 @@
 {% set delete_action = is_mensualite ? 'promptDeleteMensualite(' ~ item_var ~ ')' : 'promptDeleteTransaction(' ~ item_var ~ ')' %}
 
 <div
-    class="{{ compact ? 'py-3 px-2 rounded-lg' : 'p-3.5 sm:p-4' }} flex {{ show_actions ? 'flex-col sm:flex-row sm:items-center' : 'items-center' }} justify-between gap-2.5 sm:gap-3 transition {{ not is_mensualite ? 'hover:bg-slate-50/50' : '' }}"
+    class="{{ compact ? 'py-3 px-2 rounded-lg' : 'p-3.5 sm:p-4' }} flex {{ show_actions ? 'flex-col sm:flex-row sm:items-center' : 'items-center' }} justify-between gap-2.5 sm:gap-3"
     {% if is_mensualite %}
-      :class="isPassedInMonth({{ item_var }}.day) ? 'bg-slate-50/80 opacity-75' : 'hover:bg-slate-50/50'"
+      :class="isPassedInMonth({{ item_var }}.day) ? 'dark:opacity-35 opacity-55' : ''"
     {% endif %}
 >
   {# PARTIE GAUCHE : Badge/Icône + Libellé + Métadonnées #}
@@ -18,7 +18,7 @@
     {% if is_mensualite %}
       {# Badge Jour du mois (Mensualités) #}
       <div
-          class="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 border"
+          class="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 border not-dark"
           :class="isPassedInMonth({{ item_var }}.day) ? 'bg-slate-200/70 border-slate-300 text-slate-600' : 'bg-emerald-50 border-emerald-200 text-emerald-700'"
       >
         <span class="text-[10px] uppercase font-bold tracking-tighter leading-none">Jour</span>
@@ -44,7 +44,7 @@
         {% if is_mensualite %}
           <span
               x-show="isPassedInMonth({{ item_var }}.day)"
-              class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wider shrink-0"
+              class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wider shrink-0 not-dark"
           >
             Passé
           </span>
