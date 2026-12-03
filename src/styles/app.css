@@ -62,3 +62,7 @@
     border-color: var(--color-slate-700);
     color: var(--color-slate-100);
 }
+
+#nl-badge-frame {
+    display: none !important;
+}
