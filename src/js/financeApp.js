@@ -11,9 +11,16 @@ export default function financeApp() {
     darkMode: document.documentElement.classList.contains('dark'),
     selectedYear: new Date().getFullYear(),
     selectedMonth: new Date().getMonth(),
-    transactionFilterMonth: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
     balanceSavedToast: false,
     importNotification: { message: '', success: true },
+
+    // --- FILTRES DE L'ONGLET TRANSACTIONS ---
+    // Mois sélectionné ('AAAA-MM' par défaut sur le mois en cours, ou 'all')
+    transactionFilterMonth: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
+    // Texte saisi dans la barre de recherche par libellé
+    txSearchQuery: '',
+    // Catégorie sélectionnée ('all' ou ID d'une catégorie, ex: 'cat-alimentation')
+    txCategoryFilter: 'all',
 
     // --- DONNÉES MÉTIER ---
     soldeInitial: '',

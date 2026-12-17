@@ -151,13 +151,61 @@ export const calculationMethods = {
       });
   },
 
+  /**
+   * Normalise une chaîne de caractères pour la recherche :
+   * passe en minuscules et supprime les accents (ex: "Épicerie" -> "epicerie").
+   */
+  normalizeText(str) {
+    return (str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  },
+
+  /**
+   * Retourne les transactions filtrées par mois (transactionFilterMonth),
+   * par catégorie (txCategoryFilter) et par libellé (txSearchQuery),
+   * triées de la plus récente à la plus ancienne.
+   */
   getFilteredTransactions() {
-    if (this.transactionFilterMonth === 'all') {
-      return this.getSortedTransactions();
-    }
+    const query = this.normalizeText(this.txSearchQuery.trim());
+
     return this.transactions
-      .filter(t => t.date && t.date.startsWith(this.transactionFilterMonth))
+      .filter(t => {
+        // 1. Filtre par mois ('AAAA-MM' ou 'all')
+        if (this.transactionFilterMonth !== 'all' && !t.date.startsWith(this.transactionFilterMonth)) {
+          return false;
+        }
+
+        // 2. Filtre par catégorie
+        if (this.txCategoryFilter !== 'all' && t.categoryId !== this.txCategoryFilter) {
+          return false;
+        }
+
+        // 3. Filtre par recherche sur le libellé (insensible à la casse et aux accents)
+        if (query && !this.normalizeText(t.label).includes(query)) {
+          return false;
+        }
+
+        return true;
+      })
       .sort((a, b) => new Date(b.date) - new Date(a.date));
+  },
+
+  /**
+   * Indique si au moins un filtre de recherche ou de catégorie est actif
+   * (utile pour afficher le bouton "Réinitialiser").
+   */
+  hasActiveTxFilters() {
+    return this.txSearchQuery.trim() !== '' || this.txCategoryFilter !== 'all';
+  },
+
+  /**
+   * Réinitialise la recherche et le filtre de catégorie (conserve le mois sélectionné).
+   */
+  resetTransactionFilters() {
+    this.txSearchQuery = '';
+    this.txCategoryFilter = 'all';
   },
 
   getTotalTransactionsCreditsFiltered() {

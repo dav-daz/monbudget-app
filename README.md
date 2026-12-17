@@ -33,7 +33,11 @@
   * Totaux automatiques (Crédits fixes, Dépenses fixes, Solde fixe) recalculés dynamiquement selon les mensualités actives.
 * **Transactions** :
   * Ajout, modification et suppression de transactions ponctuelles.
-  * Affichage par défaut sur le **mois en cours** et filtrage dynamique sur les **mois précédents** (ou l'historique complet).
+  * **Recherche et filtres cumulables** :
+    * **Recherche par libellé** en temps réel, insensible aux majuscules et aux accents.
+    * **Filtre par catégorie** (toutes les catégories ou une catégorie spécifique).
+    * **Filtre par mois** (mois en cours par défaut, mois précédents ou historique complet).
+  * **Recalcul dynamique & réinitialisation** : les cartes récapitulatives (*Total Crédits*, *Total Dépenses*, *Différence*) se mettent à jour automatiquement selon les filtres actifs, avec un compteur de résultats et un bouton **« Réinitialiser les filtres »** (vide la recherche, remet toutes les catégories et revient sur le mois en cours).
   * Bouton d'action flottant (FAB) accessible sur tous les onglets.
 * **Paramètres & Données** :
   * Gestion personnalisée des catégories (nom, couleur, protection des catégories par défaut).
@@ -82,7 +86,7 @@ monbudget-app/
     │       ├── utils.js                      # Constantes (mois), clés mensuelles et formatage (monnaie, dates)
     │       ├── storage.js                    # Persistance localStorage, thème sombre, solde et mensualités échues
     │       ├── importExport.js               # Import JSON/YAML et exports JSON/CSV
-    │       ├── calculations.js               # Prévisionnel mensuel, états des mensualités, filtres et totaux
+    │       ├── calculations.js               # Prévisionnel mensuel, états des mensualités, recherche/filtres et totaux
     │       └── crud.js                       # Modales, pause/passage forcé et opérations Ajout / Édition / Suppression
     ├── styles/
     │   └── app.css                           # Configuration Tailwind v4, tokens, mode sombre et [x-cloak]
@@ -107,7 +111,7 @@ monbudget-app/
             ├── tabs/
             │   ├── tab-accueil.twig          # Onglet 1 : Tableau de bord
             │   ├── tab-mensualites.twig      # Onglet 2 : Mensualités fixes
-            │   ├── tab-transactions.twig     # Onglet 3 : Historique & filtres
+            │   ├── tab-transactions.twig     # Onglet 3 : Historique, recherche & filtres
             │   └── tab-parametres.twig       # Onglet 4 : Configuration, import/export, catégories
             └── modals/
                 ├── app-modals.twig           # Point d'entrée incluant les 5 modales
