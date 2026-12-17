@@ -90,15 +90,6 @@
           <option value="all">Toutes les transactions</option>
         </select>
       </div>
-
-      {# 3. Bouton Ajouter #}
-      {% include '@components/atoms/button/button.twig' with {
-        variant: 'primary',
-        icon: 'fa-solid fa-plus',
-        label: 'Ajouter',
-        classes: 'w-full lg:w-auto sm:text-sm shrink-0',
-        attr: { '@click': 'openTransactionModal()' }
-      } only %}
     </div>
 
     {# Bandeau discret affiché uniquement lorsqu'une recherche ou une catégorie est active #}

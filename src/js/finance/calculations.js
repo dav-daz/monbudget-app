@@ -234,5 +234,101 @@ export const calculationMethods = {
 
   getSortedTransactions() {
     return [...this.transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
-  }
+  },
+
+  /**
+   * Calcule la répartition des dépenses par catégorie pour le mois sélectionné
+   * dans l'onglet Répartition (repartitionFilterMonth).
+   * Retourne un tableau trié de la plus grosse dépense à la plus petite.
+   */
+  getCategoryBreakdown() {
+    const totalsByCat = {};
+
+    // Fonction interne pour cumuler un montant et un nombre d'opérations par catégorie
+    const addExpense = (categoryId, amount) => {
+      const cat = this.getCategory(categoryId);
+      if (!totalsByCat[cat.id]) {
+        totalsByCat[cat.id] = {
+          id: cat.id,
+          name: cat.name,
+          color: cat.color,
+          amount: 0,
+          count: 0
+        };
+      }
+      totalsByCat[cat.id].amount += Number(amount) || 0;
+      totalsByCat[cat.id].count += 1;
+    };
+
+    // 1. Cumul des transactions de type "dépense" sur le mois sélectionné
+    this.transactions
+      .filter(t => t.type === 'debit' && t.date.startsWith(this.repartitionFilterMonth))
+      .forEach(t => addExpense(t.categoryId, t.amount));
+
+    // 2. Cumul des mensualités fixes (si l'option est activée)
+    if (this.repartitionIncludeMensualites) {
+      // Construit le préfixe "AAAA-M" (sans zéro devant le mois) pour vérifier les pauses
+      const [yearStr, monthStr] = this.repartitionFilterMonth.split('-');
+      const pausePrefix = `${Number(yearStr)}-${Number(monthStr)}_`;
+
+      this.mensualites
+        .filter(m => m.type === 'debit' && !this.pausedMensualites.includes(pausePrefix + m.id))
+        .forEach(m => addExpense(m.categoryId, m.amount));
+    }
+
+    // Conversion en tableau + tri décroissant par montant
+    const items = Object.values(totalsByCat)
+      .map(item => ({
+        ...item,
+        amount: Math.round(item.amount * 100) / 100
+      }))
+      .filter(item => item.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+
+    // Calcul du total global et du pourcentage de chaque catégorie
+    const total = items.reduce((acc, item) => acc + item.amount, 0);
+
+    return items.map(item => ({
+      ...item,
+      percentage: total > 0 ? Math.round((item.amount / total) * 1000) / 10 : 0 // 1 décimale (ex: 34.5)
+    }));
+  },
+
+  /**
+   * Retourne le montant total dépensé sur le mois sélectionné dans l'onglet Répartition.
+   */
+  getRepartitionTotalDepenses() {
+    const total = this.getCategoryBreakdown().reduce((acc, item) => acc + item.amount, 0);
+    return Math.round(total * 100) / 100;
+  },
+
+  /**
+   * Génère le style CSS "conic-gradient" pour afficher un graphique en anneau (donut)
+   * sans aucune librairie externe.
+   */
+  getRepartitionDonutStyle() {
+    const items = this.getCategoryBreakdown();
+    if (items.length === 0) {
+      return { background: '#e2e8f0' }; // Gris neutre si aucune dépense
+    }
+
+    let currentAngle = 0;
+    const stops = items.map(item => {
+      const start = currentAngle;
+      currentAngle += item.percentage;
+      return `${item.color} ${start.toFixed(1)}% ${Math.min(currentAngle, 100).toFixed(1)}%`;
+    });
+
+    return { background: `conic-gradient(${stops.join(', ')})` };
+  },
+
+  /**
+   * Redirige vers l'onglet Transactions pré-filtré sur la catégorie et le mois cliqués.
+   */
+  openCategoryTransactions(categoryId) {
+    this.transactionFilterMonth = this.repartitionFilterMonth;
+    this.txCategoryFilter = categoryId;
+    this.txSearchQuery = '';
+    this.currentTab = 'transactions';
+  },
 };

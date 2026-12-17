@@ -22,6 +22,12 @@ export default function financeApp() {
     // Catégorie sélectionnée ('all' ou ID d'une catégorie, ex: 'cat-alimentation')
     txCategoryFilter: 'all',
 
+    // --- FILTRES DE L'ONGLET RÉPARTITION ---
+    // Mois sélectionné au format 'AAAA-MM' (par défaut : mois réel en cours)
+    repartitionFilterMonth: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
+    // Inclure ou non les mensualités fixes (dépenses) dans la répartition
+    repartitionIncludeMensualites: false,
+
     // --- DONNÉES MÉTIER ---
     soldeInitial: '',
     processedMensualites: [],

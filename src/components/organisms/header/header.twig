@@ -2,6 +2,7 @@
   { id: 'accueil',      label: 'Accueil',      icon: 'fa-solid fa-house' },
   { id: 'mensualites',  label: 'Mensualités',  icon: 'fa-solid fa-calendar-days' },
   { id: 'transactions', label: 'Transactions', icon: 'fa-solid fa-receipt' },
+  { id: 'repartition',  label: 'Répartition',  icon: 'fa-solid fa-chart-pie' },
   { id: 'parametres',   label: 'Paramètres',   icon: 'fa-solid fa-gear' }
 ] %}
 
@@ -18,18 +19,19 @@
     </div>
 
     {# Navigation + Bouton Dark Mode #}
-    <div class="flex items-center gap-2">
-      <nav class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <nav class="flex items-center gap-1.5 sm:gap-2">
         {% for item in nav_items %}
           <button
               @click="currentTab = '{{ item.id }}'"
               :class="currentTab === '{{ item.id }}' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'"
-              class="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-xl sm:rounded-lg text-base sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
+              class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-xl sm:rounded-lg text-base sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
               title="{{ item.label }}"
               aria-label="{{ item.label }}"
           >
             <i class="{{ item.icon }}"></i>
-            <span class="hidden sm:inline">{{ item.label }}</span>
+            {# Masqué sous md: pour éviter le tassement sur tablette étroite avec 5 onglets #}
+            <span class="hidden md:inline">{{ item.label }}</span>
           </button>
         {% endfor %}
       </nav>
@@ -40,7 +42,7 @@
       {# Bouton Bascule Mode Sombre #}
       <button
           @click="toggleDarkMode()"
-          class="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg text-base sm:text-sm text-slate-500 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center cursor-pointer shrink-0"
+          class="w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg text-base sm:text-sm text-slate-500 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center cursor-pointer shrink-0"
           :title="darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'"
           aria-label="Changer le thème"
       >
