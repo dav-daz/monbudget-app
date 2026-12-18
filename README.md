@@ -39,12 +39,18 @@
     * **Filtre par mois** (mois en cours par défaut, mois précédents ou historique complet).
   * **Recalcul dynamique & réinitialisation** : les cartes récapitulatives (*Total Crédits*, *Total Dépenses*, *Différence*) se mettent à jour automatiquement selon les filtres actifs, avec un compteur de résultats et un bouton **« Réinitialiser les filtres »** (vide la recherche, remet toutes les catégories et revient sur le mois en cours).
   * Bouton d'action flottant (FAB) accessible sur tous les onglets.
-* **Répartition par catégorie** :
-  * Onglet dédié à l'analyse visuelle des dépenses par catégorie sur le mois sélectionné (mois en cours par défaut ou mois précédents).
-  * **Graphique en anneau (donut)** en CSS pur (`conic-gradient`, sans librairie externe) affichant le total dépensé au centre.
-  * **Détail par catégorie** avec barres de progression colorées, montants, pourcentages et nombre d'opérations, triés par montant décroissant.
-  * Option **« Inclure les mensualités fixes »** (décochée par défaut) tenant compte des mensualités mises en pause sur le mois analysé.
-  * **Navigation rapide** : un clic sur une catégorie ouvre directement l'onglet *Transactions* pré-filtré sur cette catégorie et ce mois.
+* **Répartition par catégorie & Comparaison multi-mois** :
+  * **Mode Mensuel (1 mois)** :
+    * Analyse visuelle des dépenses par catégorie sur le mois sélectionné (mois en cours par défaut ou mois précédents).
+    * **Graphique en anneau (donut)** en CSS pur (`conic-gradient`, sans librairie externe) affichant le total dépensé au centre.
+    * **Détail par catégorie** avec barres de progression colorées, libellés complets, montants, pourcentages et nombre d'opérations, triés par montant décroissant.
+  * **Mode Comparer (2-3 mois)** :
+    * **Raccourcis rapides** (*2 derniers mois* / *3 derniers mois*) et **sélection manuelle libre** de 2 ou 3 mois non consécutifs via des menus déroulants (proposant uniquement les mois contenant des transactions, quelle que soit l'année, sans doublons).
+    * **Cartes de synthèse** par mois affichant le total dépensé et le nombre de catégories actives.
+    * **Barres comparatives empilées par catégorie** proportionnelles au montant maximal, avec code couleur par mois et légende dédiée.
+  * **Options communes** :
+    * Case **« Inclure les mensualités fixes »** (décochée par défaut) tenant compte des mensualités mises en pause sur chaque mois analysé.
+    * **Navigation rapide** : un clic sur une catégorie (en mode *Mensuel* ou sur une barre spécifique en mode *Comparer*) ouvre directement l'onglet *Transactions* pré-filtré sur cette catégorie et ce mois.
 * **Paramètres & Données** :
   * Gestion personnalisée des catégories (nom, couleur, protection des catégories par défaut).
   * Importation de configuration (`.json`, `.yaml`, `.yml`).
@@ -92,7 +98,7 @@ monbudget-app/
     │       ├── utils.js                      # Constantes (mois), clés mensuelles et formatage (monnaie, dates)
     │       ├── storage.js                    # Persistance localStorage, thème sombre, solde et mensualités échues
     │       ├── importExport.js               # Import JSON/YAML et exports JSON/CSV
-    │       ├── calculations.js               # Prévisionnel, états des mensualités, filtres, répartition par catégorie et totaux
+    │       ├── calculations.js               # Prévisionnel, mensualités, filtres, répartition et comparaison multi-mois
     │       └── crud.js                       # Modales, pause/passage forcé et opérations Ajout / Édition / Suppression
     ├── styles/
     │   └── app.css                           # Configuration Tailwind v4, tokens, mode sombre et [x-cloak]
@@ -118,7 +124,7 @@ monbudget-app/
             │   ├── tab-accueil.twig          # Onglet 1 : Tableau de bord
             │   ├── tab-mensualites.twig      # Onglet 2 : Mensualités fixes
             │   ├── tab-transactions.twig     # Onglet 3 : Historique, recherche & filtres
-            │   ├── tab-repartition.twig      # Onglet 4 : Répartition des dépenses par catégorie (donut & barres)
+            │   ├── tab-repartition.twig      # Onglet 4 : Répartition (donut & barres) et comparaison multi-mois (2-3 mois)
             │   └── tab-parametres.twig       # Onglet 5 : Configuration, import/export, catégories
             └── modals/
                 ├── app-modals.twig           # Point d'entrée incluant les 5 modales

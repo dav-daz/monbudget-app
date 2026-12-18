@@ -17,15 +17,32 @@ export default function financeApp() {
     // --- FILTRES DE L'ONGLET TRANSACTIONS ---
     // Mois sélectionné ('AAAA-MM' par défaut sur le mois en cours, ou 'all')
     transactionFilterMonth: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
+
     // Texte saisi dans la barre de recherche par libellé
     txSearchQuery: '',
+
     // Catégorie sélectionnée ('all' ou ID d'une catégorie, ex: 'cat-alimentation')
     txCategoryFilter: 'all',
 
     // --- FILTRES DE L'ONGLET RÉPARTITION ---
-    // Mois sélectionné au format 'AAAA-MM' (par défaut : mois réel en cours)
+    // Mode d'affichage : 'single' (1 mois avec donut) ou 'compare' (2 à 3 mois avec barres empilées)
+    repartitionMode: 'single',
+
+    // Mois sélectionné en mode 'single' (par défaut : mois réel en cours)
     repartitionFilterMonth: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
-    // Inclure ou non les mensualités fixes (dépenses) dans la répartition
+
+    // Liste des 2 ou 3 mois sélectionnés en mode 'compare' (triés du plus ancien au plus récent)
+    repartitionCompareMonths: (() => {
+      const months = [];
+      const now = new Date();
+      for (let i = 2; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+      return months;
+    })(),
+
+    // Inclure ou non les mensualités fixes (dépenses) dans la répartition (décoché par défaut)
     repartitionIncludeMensualites: false,
 
     // --- DONNÉES MÉTIER ---

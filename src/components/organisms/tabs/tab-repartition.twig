@@ -6,135 +6,369 @@
     x-transition:enter-end="opacity-100 translate-y-0"
     class="space-y-6"
 >
-  {# Barre supérieure : Filtre par mois + Option Mensualités fixes #}
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-    <div class="flex items-center gap-2 w-full sm:w-auto">
-      <span class="text-xs font-semibold text-slate-600 shrink-0">Mois analysé :</span>
-      <select
-          x-model="repartitionFilterMonth"
-          aria-label="Filtrer la répartition par mois"
-          class="w-full sm:w-56 px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white cursor-pointer"
-      >
-        {# Option par défaut : mois réel en cours #}
-        <option :value="getCurrentMonthKey()" x-text="'Mois en cours (' + getCurrentRealMonthLabel() + ')'"></option>
+  {# BARRE SUPÉRIEURE : Sélecteur de mode + Filtres de mois + Option Mensualités fixes #}
+  <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
 
-        {# Mois précédents générés depuis l'historique des transactions #}
-        <template x-for="opt in getPreviousMonthsOptions()" :key="opt.value">
-          <option :value="opt.value" x-text="opt.label"></option>
-        </template>
-      </select>
+      {# 1. Bascule entre la vue Mensuel (1 mois) et la vue Comparer (2-3 mois) #}
+      <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl self-start">
+        <button
+            type="button"
+            @click="repartitionMode = 'single'"
+            :class="repartitionMode === 'single'
+              ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-xs font-semibold'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'"
+            class="px-3 py-1.5 rounded-lg text-xs transition cursor-pointer"
+        >
+          Mensuel
+        </button>
+        <button
+            type="button"
+            @click="openCompareMode()"
+            :class="repartitionMode === 'compare'
+              ? 'bg-emerald-600 text-white shadow-xs font-semibold'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'"
+            class="px-3 py-1.5 rounded-lg text-xs transition cursor-pointer"
+        >
+          Comparer (2-3 mois)
+        </button>
+      </div>
+
+      {# 2. Sélecteur de mois unique (affiché uniquement en mode Mensuel) #}
+      <div x-show="repartitionMode === 'single'" class="flex items-center gap-2 flex-1 lg:max-w-xs">
+        <span class="text-xs font-semibold text-slate-600 shrink-0">Mois :</span>
+        <select
+            x-model="repartitionFilterMonth"
+            aria-label="Filtrer la répartition par mois"
+            class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white cursor-pointer"
+        >
+          <option :value="getCurrentMonthKey()" x-text="'Mois en cours (' + getCurrentRealMonthLabel() + ')'"></option>
+          <template x-for="opt in getPreviousMonthsOptions()" :key="opt.value">
+            <option :value="opt.value" x-text="opt.label"></option>
+          </template>
+        </select>
+      </div>
+
+      {# 2 bis. Raccourcis rapides sur les derniers mois avec transactions (mode Comparer) #}
+      <div x-show="repartitionMode === 'compare' && getCompareMonthOptions().length >= 2" class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-600">Raccourcis :</span>
+        <button
+            type="button"
+            @click="setComparePreset(2)"
+            :class="isComparePresetActive(2) ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+            class="px-2.5 py-1 rounded-lg border text-xs transition cursor-pointer"
+        >
+          2 derniers mois
+        </button>
+        <button
+            type="button"
+            x-show="getCompareMonthOptions().length >= 3"
+            @click="setComparePreset(3)"
+            :class="isComparePresetActive(3) ? 'bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+            class="px-2.5 py-1 rounded-lg border text-xs transition cursor-pointer"
+        >
+          3 derniers mois
+        </button>
+      </div>
+
+      {# 3. Case à cocher pour inclure ou exclure les mensualités fixes dans le calcul #}
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none shrink-0">
+        <input
+            type="checkbox"
+            x-model="repartitionIncludeMensualites"
+            class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+        >
+        <span>Inclure les mensualités fixes</span>
+      </label>
     </div>
 
-    {# Case à cocher pour inclure ou exclure les mensualités fixes #}
-    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
-      <input
-          type="checkbox"
-          x-model="repartitionIncludeMensualites"
-          class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-      >
-      <span>Inclure les mensualités fixes</span>
-    </label>
+    {# Sélection manuelle de 2 ou 3 mois via menus déroulants (uniquement les mois avec transactions) #}
+    <div
+        x-show="repartitionMode === 'compare' && getCompareMonthOptions().length >= 2"
+        class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2.5"
+    >
+      <span class="text-xs font-semibold text-slate-500 shrink-0">Choix manuel :</span>
+
+      <div class="flex flex-wrap items-center gap-2 flex-1">
+        {# Un menu déroulant par mois actuellement comparé #}
+        <template x-for="(monthKey, idx) in repartitionCompareMonths" :key="monthKey + '-' + idx">
+          <div class="flex items-center gap-1">
+            <select
+                :value="monthKey"
+                x-effect="$el.value = monthKey"
+                @change="updateCompareMonth(idx, $event.target.value)"
+                :aria-label="'Mois comparé ' + (idx + 1)"
+                class="px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white cursor-pointer"
+            >
+              {# Les mois déjà choisis dans un autre menu sont désactivés pour éviter les doublons #}
+              <template x-for="opt in getCompareMonthOptions()" :key="opt.value">
+                <option
+                    :value="opt.value"
+                    :selected="opt.value === monthKey"
+                    :disabled="opt.value !== monthKey && repartitionCompareMonths.includes(opt.value)"
+                    x-text="opt.label"
+                ></option>
+              </template>
+            </select>
+
+            {# Bouton pour retirer ce mois (affiché uniquement si 3 mois sont sélectionnés) #}
+            <button
+                type="button"
+                x-show="repartitionCompareMonths.length > 2"
+                @click="removeCompareMonth(idx)"
+                class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition flex items-center justify-center cursor-pointer"
+                title="Retirer ce mois"
+                aria-label="Retirer ce mois"
+            >
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+        </template>
+
+        {# Bouton pour ajouter un 3e mois (affiché si 2 mois sont actifs et qu'un autre mois avec transactions existe) #}
+        <button
+            type="button"
+            x-show="repartitionCompareMonths.length < 3 && getCompareMonthOptions().length > repartitionCompareMonths.length"
+            @click="addCompareMonth()"
+            class="px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300 text-xs font-semibold text-slate-500 hover:text-emerald-600 hover:border-emerald-400 transition flex items-center gap-1 cursor-pointer"
+        >
+          <i class="fa-solid fa-plus text-[10px]"></i>
+          <span>3e mois</span>
+        </button>
+      </div>
+    </div>
   </div>
 
-  {# État vide si aucune dépense sur le mois sélectionné #}
-  <template x-if="getCategoryBreakdown().length === 0">
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 text-center space-y-2">
-      <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto text-lg">
-        <i class="fa-solid fa-chart-pie"></i>
-      </div>
-      <p class="text-slate-600 font-semibold text-sm">Aucune dépense enregistrée sur ce mois.</p>
-      <p class="text-slate-400 text-xs">Ajoutez une transaction ou activez les mensualités fixes pour voir la répartition.</p>
-    </div>
-  </template>
-
-  {# Contenu principal : Graphique en anneau + Barres de progression #}
-  <div
-      x-show="getCategoryBreakdown().length > 0"
-      class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
-  >
-    {# COLONNE GAUCHE : Graphique en anneau (Donut CSS) #}
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 flex flex-col items-center justify-center space-y-4">
-      <h2 class="text-sm font-bold text-slate-800 self-start flex items-center gap-2">
-        <i class="fa-solid fa-chart-pie text-emerald-600"></i>
-        Vue d'ensemble
-      </h2>
-
-      {# Cercle en dégradé conique + centre évidé #}
-      <div
-          class="relative w-48 h-48 rounded-full flex items-center justify-center shadow-inner transition-all duration-300"
-          :style="getRepartitionDonutStyle()"
-      >
-        <div class="w-32 h-32 rounded-full bg-white flex flex-col items-center justify-center text-center px-2 shadow-xs">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Total dépensé</span>
-          <span
-              class="text-lg font-extrabold text-slate-800 tabular-nums mt-0.5"
-              x-text="formatMoney(getRepartitionTotalDepenses()) + ' €'"
-          ></span>
-          <span
-              class="text-[11px] text-slate-400 mt-0.5"
-              x-text="getCategoryBreakdown().length + (getCategoryBreakdown().length > 1 ? ' catégories' : ' catégorie')"
-          ></span>
+  {# ===================================================================== #}
+  {# MODE 1 : MENSUEL (Graphique en anneau + Barres de progression)        #}
+  {# ===================================================================== #}
+  <div x-show="repartitionMode === 'single'" class="space-y-6">
+    {# État vide si aucune dépense sur le mois sélectionné #}
+    <template x-if="getCategoryBreakdown().length === 0">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto text-lg">
+          <i class="fa-solid fa-chart-pie"></i>
         </div>
+        <p class="text-slate-600 font-semibold text-sm">Aucune dépense enregistrée sur ce mois.</p>
+        <p class="text-slate-400 text-xs">Ajoutez une transaction ou activez les mensualités fixes pour voir la répartition.</p>
+      </div>
+    </template>
+
+    {# Contenu principal (2 colonnes sur grand écran : Donut à gauche, Barres à droite) #}
+    <div
+        x-show="getCategoryBreakdown().length > 0"
+        class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
+    >
+      {# Graphique en anneau (Donut CSS pur) #}
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 flex flex-col items-center justify-center space-y-4">
+        <h2 class="text-sm font-bold text-slate-800 self-start flex items-center gap-2">
+          <i class="fa-solid fa-chart-pie text-emerald-600"></i>
+          Vue d'ensemble
+        </h2>
+
+        <div
+            class="relative w-48 h-48 rounded-full flex items-center justify-center shadow-inner transition-all duration-300"
+            :style="getRepartitionDonutStyle()"
+        >
+          <div class="w-32 h-32 rounded-full bg-white flex flex-col items-center justify-center text-center px-2 shadow-xs">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Total dépensé</span>
+            <span
+                class="text-lg font-extrabold text-slate-800 tabular-nums mt-0.5"
+                x-text="formatMoney(getRepartitionTotalDepenses()) + ' €'"
+            ></span>
+            <span
+                class="text-[11px] text-slate-400 mt-0.5"
+                x-text="getCategoryBreakdown().length + (getCategoryBreakdown().length > 1 ? ' catégories' : ' catégorie')"
+            ></span>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 text-center">
+          Cliquez sur une catégorie à droite pour filtrer ses transactions.
+        </p>
       </div>
 
-      <p class="text-[11px] text-slate-400 text-center">
-        Cliquez sur une catégorie à droite pour filtrer ses transactions.
-      </p>
-    </div>
+      {# Barres de progression détaillées par catégorie #}
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Détail par catégorie</h2>
+          <span class="text-xs text-slate-400">Trié par montant décroissant</span>
+        </div>
 
-    {# COLONNE DROITE : Barres de progression détaillées par catégorie #}
-    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-800">Détail par catégorie</h2>
-        <span class="text-xs text-slate-400">Trié par montant décroissant</span>
-      </div>
-
-      <div class="space-y-4">
-        <template x-for="cat in getCategoryBreakdown()" :key="cat.id">
-          <button
-              type="button"
-              @click="openCategoryTransactions(cat.id)"
-              class="w-full text-left group p-2.5 -mx-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
-              title="Voir les transactions de cette catégorie"
-          >
-            {# Ligne d'en-tête : Pastille + Nom + Compteur à gauche | Montant + Pourcentage à droite #}
-            <div class="flex items-start justify-between gap-3 mb-1.5">
-              <div class="flex items-start gap-2.5 min-w-0">
-                <span
-                    class="w-3 h-3 rounded-full shrink-0 mt-1"
-                    :style="{ backgroundColor: cat.color }"
-                ></span>
-                <div class="min-w-0 leading-snug">
+        <div class="space-y-4">
+          <template x-for="cat in getCategoryBreakdown()" :key="cat.id">
+            <button
+                type="button"
+                @click="openCategoryTransactions(cat.id)"
+                class="w-full text-left group p-2.5 -mx-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
+                title="Voir les transactions de cette catégorie"
+            >
+              {# En-tête de catégorie : libellé complet (sans troncature) + montant et pourcentage #}
+              <div class="flex items-start justify-between gap-3 mb-1.5">
+                <div class="flex items-start gap-2.5 min-w-0">
                   <span
-                      class="text-sm font-semibold text-slate-800 group-hover:text-emerald-600 transition break-words"
-                      x-text="cat.name"
+                      class="w-3 h-3 rounded-full shrink-0 mt-1"
+                      :style="{ backgroundColor: cat.color }"
                   ></span>
+                  <div class="min-w-0 leading-snug">
+                    <span
+                        class="text-sm font-semibold text-slate-800 group-hover:text-emerald-600 transition break-words"
+                        x-text="cat.name"
+                    ></span>
+                    <span
+                        class="text-[11px] text-slate-400 ml-1 whitespace-nowrap"
+                        x-text="'(' + cat.count + ' op.)'"
+                    ></span>
+                  </div>
+                </div>
+
+                <div class="flex items-baseline gap-2 shrink-0 tabular-nums">
+                  <span class="text-sm font-bold text-slate-800" x-text="formatMoney(cat.amount) + ' €'"></span>
                   <span
-                      class="text-[11px] text-slate-400 ml-1 whitespace-nowrap"
-                      x-text="'(' + cat.count + ' op.)'"
+                      class="text-xs font-bold px-1.5 py-0.5 rounded-md min-w-[46px] text-center"
+                      :style="{ backgroundColor: cat.color + '20', color: cat.color }"
+                      x-text="cat.percentage.toFixed(1).replace('.', ',') + ' %'"
                   ></span>
                 </div>
               </div>
 
-              <div class="flex items-baseline gap-2 shrink-0 tabular-nums">
-                <span class="text-sm font-bold text-slate-800" x-text="formatMoney(cat.amount) + ' €'"></span>
-                <span
-                    class="text-xs font-bold px-1.5 py-0.5 rounded-md min-w-[46px] text-center"
-                    :style="{ backgroundColor: cat.color + '20', color: cat.color }"
-                    x-text="cat.percentage.toFixed(1).replace('.', ',') + ' %'"
-                ></span>
+              {# Barre de progression colorée selon la catégorie #}
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                    class="h-full rounded-full transition-all duration-500 ease-out"
+                    :style="{ width: cat.percentage + '%', backgroundColor: cat.color }"
+                ></div>
               </div>
+            </button>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===================================================================== #}
+  {# MODE 2 : COMPARER (2-3 mois avec barres empilées par catégorie)       #}
+  {# ===================================================================== #}
+  <div x-show="repartitionMode === 'compare'" class="space-y-6">
+
+    {# Message informatif si l'historique contient moins de 2 mois de transactions #}
+    <template x-if="getCompareMonthOptions().length < 2">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto text-lg">
+          <i class="fa-solid fa-calendar-xmark"></i>
+        </div>
+        <p class="text-slate-600 font-semibold text-sm">Pas encore assez de mois à comparer.</p>
+        <p class="text-slate-400 text-xs">Il faut des transactions sur au moins 2 mois différents pour utiliser la comparaison.</p>
+      </div>
+    </template>
+
+    {# Contenu comparatif (affiché dès qu'au moins 2 mois avec transactions existent) #}
+    <div x-show="getCompareMonthOptions().length >= 2" class="space-y-6">
+
+      {# Cartes de synthèse des totaux par mois (2 ou 3 colonnes selon la sélection) #}
+      <div
+          class="grid grid-cols-1 gap-3 sm:gap-4"
+          :class="repartitionCompareMonths.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
+      >
+        <template x-for="summary in getCompareMonthsSummaries()" :key="summary.key">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: summary.barColor }"></span>
+                <span class="text-xs font-medium text-slate-500" x-text="'Total ' + summary.shortLabel"></span>
+              </div>
+              <p
+                  class="text-xl font-extrabold text-slate-800 tabular-nums mt-1"
+                  x-text="formatMoney(summary.total) + ' €'"
+              ></p>
             </div>
 
-            {# Barre de progression colorée selon la catégorie #}
-            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div
-                  class="h-full rounded-full transition-all duration-500 ease-out"
-                  :style="{ width: cat.percentage + '%', backgroundColor: cat.color }"
-              ></div>
-            </div>
-          </button>
+            {# Nombre de catégories actives pour ce mois #}
+            <span
+                class="text-xs text-slate-400 shrink-0"
+                x-text="summary.categoryCount + (summary.categoryCount > 1 ? ' catégories' : ' catégorie')"
+            ></span>
+          </div>
         </template>
+      </div>
+
+      {# État vide si aucune dépense sur les mois comparés #}
+      <template x-if="getCategoryComparison().length === 0">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-10 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto text-lg">
+            <i class="fa-solid fa-chart-bar"></i>
+          </div>
+          <p class="text-slate-600 font-semibold text-sm">Aucune dépense sur les mois sélectionnés.</p>
+        </div>
+      </template>
+
+      {# Liste comparative avec barres empilées par catégorie #}
+      <div
+          x-show="getCategoryComparison().length > 0"
+          class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5"
+      >
+        {# En-tête + Légende des nuances de couleur par mois #}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <h2 class="text-sm font-bold text-slate-800">Évolution comparative des dépenses par catégorie</h2>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+            <template x-for="summary in getCompareMonthsSummaries()" :key="summary.key">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-sm shrink-0" :style="{ backgroundColor: summary.barColor }"></span>
+                <span x-text="summary.shortLabel"></span>
+              </span>
+            </template>
+          </div>
+        </div>
+
+        {# Lignes de catégories #}
+        <div class="divide-y divide-slate-100">
+          <template x-for="cat in getCategoryComparison()" :key="cat.id">
+            <div class="py-4 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
+
+              {# Colonne gauche : Pastille + Nom complet de la catégorie #}
+              <div class="md:w-48 shrink-0 flex items-start gap-2">
+                <span class="w-3 h-3 rounded-full shrink-0 mt-1" :style="{ backgroundColor: cat.color }"></span>
+                <span class="text-sm font-semibold text-slate-800 break-words leading-snug" x-text="cat.name"></span>
+              </div>
+
+              {# Colonne droite : 2 ou 3 barres empilées (cliquables pour filtrer les transactions du mois) #}
+              <div class="flex-1 space-y-2">
+                <template x-for="m in cat.months" :key="m.key">
+                  <button
+                      type="button"
+                      @click="openCategoryTransactions(cat.id, m.key)"
+                      class="w-full flex items-center gap-2.5 group text-left rounded-lg py-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition cursor-pointer"
+                      :title="'Voir les transactions ' + cat.name + ' de ' + m.shortLabel"
+                  >
+                    {# Libellé abrégé du mois #}
+                    <span class="w-16 sm:w-20 text-[11px] font-medium text-slate-500 shrink-0" x-text="m.shortLabel"></span>
+
+                    {# Barre proportionnelle au plus gros montant affiché #}
+                    <div class="flex-1 h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div
+                          class="h-full rounded-full transition-all duration-500 ease-out"
+                          :style="{ width: m.barWidth + '%', backgroundColor: m.barColor }"
+                      ></div>
+                    </div>
+
+                    {# Pourcentage du mois (masqué sur mobile étroit) + Montant aligné #}
+                    <div class="flex items-baseline justify-end gap-2 shrink-0 tabular-nums">
+                      <span
+                          class="hidden sm:inline text-[11px] font-semibold text-slate-400 w-11 text-right"
+                          x-text="m.percentage.toFixed(1).replace('.', ',') + ' %'"
+                      ></span>
+                      <span
+                          class="text-xs font-bold w-20 text-right group-hover:text-emerald-600 transition"
+                          :class="m.amount > 0 ? 'text-slate-800' : 'text-slate-300'"
+                          x-text="formatMoney(m.amount) + ' €'"
+                      ></span>
+                    </div>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
       </div>
     </div>
   </div>

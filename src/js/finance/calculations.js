@@ -1,9 +1,12 @@
-// navigation entre les mois, le moteur de prévisionnel, les filtres (5 dernières transactions, mois précédents) et tous les calculs de totaux.
+// Navigation entre les mois, moteur de prévisionnel, filtres, totaux et répartition multi-mois.
 
 import { monthNames } from './utils.js';
 
 export const calculationMethods = {
+  // =========================================================================
   // --- NAVIGATION MOIS ---
+  // =========================================================================
+
   currentMonthLabel() {
     return `${monthNames[this.selectedMonth]} ${this.selectedYear}`;
   },
@@ -57,7 +60,10 @@ export const calculationMethods = {
     return this.processedMensualites.includes(key) || m.day <= this.getCurrentDay();
   },
 
+  // =========================================================================
   // --- PRÉVISIONNEL ---
+  // =========================================================================
+
   computeChainMonth(targetY, targetM) {
     const now = new Date();
     const curY = now.getFullYear();
@@ -120,7 +126,10 @@ export const calculationMethods = {
       .reduce((acc, m) => m.type === 'credit' ? acc + m.amount : acc - m.amount, 0);
   },
 
+  // =========================================================================
   // --- FILTRES, TRIS & TOTAUX ---
+  // =========================================================================
+
   getTransactionsForSelectedMonth() {
     return this.transactions.filter(t => {
       if (!t.date) return false;
@@ -236,15 +245,134 @@ export const calculationMethods = {
     return [...this.transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
   },
 
+  // =========================================================================
+  // --- RÉPARTITION & COMPARAISON MULTI-MOIS ---
+  // =========================================================================
+
   /**
-   * Calcule la répartition des dépenses par catégorie pour le mois sélectionné
-   * dans l'onglet Répartition (repartitionFilterMonth).
-   * Retourne un tableau trié de la plus grosse dépense à la plus petite.
+   * Formate une clé 'AAAA-MM' en libellé court lisible (ex: "2026-10" -> "Oct. 2026").
    */
-  getCategoryBreakdown() {
+  formatMonthShort(monthKey) {
+    if (!monthKey || !monthKey.includes('-')) return monthKey;
+    const [year, month] = monthKey.split('-');
+    const shortMonths = ['Jan.', 'Fév.', 'Mar.', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sep.', 'Oct.', 'Nov.', 'Déc.'];
+    return `${shortMonths[Number(month) - 1] || month} ${year}`;
+  },
+
+  /**
+   * Retourne uniquement les mois contenant au moins une transaction,
+   * quelle que soit l'année, triés du plus récent au plus ancien.
+   */
+  getCompareMonthOptions() {
+    const keys = new Set();
+
+    // Extrait toutes les clés "AAAA-MM" depuis l'historique complet des transactions
+    this.transactions.forEach(t => {
+      if (t.date && t.date.length >= 7) {
+        keys.add(t.date.slice(0, 7));
+      }
+    });
+
+    // Tri du plus récent au plus ancien (ex: 2026-12, 2026-09, 2025-01...)
+    return Array.from(keys)
+      .sort((a, b) => b.localeCompare(a))
+      .map(key => ({
+        value: key,
+        label: this.formatMonthShort(key)
+      }));
+  },
+
+  /**
+   * Active le mode "Comparer" et vérifie que les mois sélectionnés
+   * correspondent bien à des mois présents dans l'historique des transactions.
+   */
+  openCompareMode() {
+    this.repartitionMode = 'compare';
+    const validKeys = this.getCompareMonthOptions().map(o => o.value);
+
+    // Conserve uniquement les mois qui contiennent réellement des transactions
+    const currentValid = this.repartitionCompareMonths.filter(m => validKeys.includes(m));
+
+    if (currentValid.length >= 2) {
+      this.repartitionCompareMonths = currentValid.sort((a, b) => a.localeCompare(b));
+    } else {
+      // Par défaut, sélectionne les 3 derniers mois contenant des transactions
+      this.setComparePreset(3);
+    }
+  },
+
+  /**
+   * Vérifie si la sélection actuelle correspond exactement aux 2 ou 3 derniers mois
+   * ayant des transactions (sert à surligner le bouton raccourci actif).
+   */
+  isComparePresetActive(count) {
+    const options = this.getCompareMonthOptions();
+    const expected = options
+      .slice(0, count)
+      .map(o => o.value)
+      .sort((a, b) => a.localeCompare(b));
+
+    if (expected.length === 0 || this.repartitionCompareMonths.length !== expected.length) {
+      return false;
+    }
+    return expected.every((m, idx) => this.repartitionCompareMonths[idx] === m);
+  },
+
+  /**
+   * Raccourci rapide : sélectionne automatiquement les 2 ou 3 derniers mois
+   * ayant des transactions, triés du plus ancien au plus récent.
+   */
+  setComparePreset(count) {
+    const options = this.getCompareMonthOptions();
+    this.repartitionCompareMonths = options
+      .slice(0, count)
+      .map(o => o.value)
+      .sort((a, b) => a.localeCompare(b));
+  },
+
+  /**
+   * Met à jour manuellement un mois précis (index 0, 1 ou 2) depuis un menu déroulant.
+   * Empêche les doublons et réordonne toujours chronologiquement.
+   */
+  updateCompareMonth(index, newMonthKey) {
+    if (this.repartitionCompareMonths.includes(newMonthKey)) return;
+
+    const updated = [...this.repartitionCompareMonths];
+    updated[index] = newMonthKey;
+    this.repartitionCompareMonths = updated.sort((a, b) => a.localeCompare(b));
+  },
+
+  /**
+   * Ajoute un 3e mois à la comparaison en choisissant automatiquement
+   * le premier mois disponible dans l'historique qui n'est pas encore sélectionné.
+   */
+  addCompareMonth() {
+    if (this.repartitionCompareMonths.length >= 3) return;
+
+    const options = this.getCompareMonthOptions();
+    const nextAvailable = options.find(opt => !this.repartitionCompareMonths.includes(opt.value));
+    if (!nextAvailable) return;
+
+    this.repartitionCompareMonths = [...this.repartitionCompareMonths, nextAvailable.value]
+      .sort((a, b) => a.localeCompare(b));
+  },
+
+  /**
+   * Retire un mois de la comparaison (conserve toujours au minimum 2 mois).
+   */
+  removeCompareMonth(index) {
+    if (this.repartitionCompareMonths.length <= 2) return;
+    this.repartitionCompareMonths = this.repartitionCompareMonths.filter((_, i) => i !== index);
+  },
+
+  /**
+   * Calcule la répartition des dépenses par catégorie pour un mois précis ('AAAA-MM').
+   * Utilisé à la fois par le mode "Mensuel" et le mode "Comparer".
+   */
+  getCategoryBreakdownForMonth(monthKey) {
     const totalsByCat = {};
 
-    // Fonction interne pour cumuler un montant et un nombre d'opérations par catégorie
+    // Fonction interne pour cumuler le montant et le nombre d'opérations par catégorie
     const addExpense = (categoryId, amount) => {
       const cat = this.getCategory(categoryId);
       if (!totalsByCat[cat.id]) {
@@ -260,15 +388,14 @@ export const calculationMethods = {
       totalsByCat[cat.id].count += 1;
     };
 
-    // 1. Cumul des transactions de type "dépense" sur le mois sélectionné
+    // 1. Cumul des transactions de type "dépense" sur le mois donné
     this.transactions
-      .filter(t => t.type === 'debit' && t.date.startsWith(this.repartitionFilterMonth))
+      .filter(t => t.type === 'debit' && t.date.startsWith(monthKey))
       .forEach(t => addExpense(t.categoryId, t.amount));
 
-    // 2. Cumul des mensualités fixes (si l'option est activée)
+    // 2. Cumul des mensualités fixes (si l'option est activée, hors mensualités en pause)
     if (this.repartitionIncludeMensualites) {
-      // Construit le préfixe "AAAA-M" (sans zéro devant le mois) pour vérifier les pauses
-      const [yearStr, monthStr] = this.repartitionFilterMonth.split('-');
+      const [yearStr, monthStr] = monthKey.split('-');
       const pausePrefix = `${Number(yearStr)}-${Number(monthStr)}_`;
 
       this.mensualites
@@ -285,17 +412,24 @@ export const calculationMethods = {
       .filter(item => item.amount > 0)
       .sort((a, b) => b.amount - a.amount);
 
-    // Calcul du total global et du pourcentage de chaque catégorie
+    // Calcul du total global et du pourcentage de chaque catégorie (1 décimale)
     const total = items.reduce((acc, item) => acc + item.amount, 0);
 
     return items.map(item => ({
       ...item,
-      percentage: total > 0 ? Math.round((item.amount / total) * 1000) / 10 : 0 // 1 décimale (ex: 34.5)
+      percentage: total > 0 ? Math.round((item.amount / total) * 1000) / 10 : 0
     }));
   },
 
   /**
-   * Retourne le montant total dépensé sur le mois sélectionné dans l'onglet Répartition.
+   * Calcule la répartition des dépenses pour le mois sélectionné en mode "Mensuel".
+   */
+  getCategoryBreakdown() {
+    return this.getCategoryBreakdownForMonth(this.repartitionFilterMonth);
+  },
+
+  /**
+   * Retourne le montant total dépensé sur le mois sélectionné en mode "Mensuel".
    */
   getRepartitionTotalDepenses() {
     const total = this.getCategoryBreakdown().reduce((acc, item) => acc + item.amount, 0);
@@ -303,7 +437,7 @@ export const calculationMethods = {
   },
 
   /**
-   * Génère le style CSS "conic-gradient" pour afficher un graphique en anneau (donut)
+   * Génère le style CSS "conic-gradient" pour afficher le graphique en anneau (donut)
    * sans aucune librairie externe.
    */
   getRepartitionDonutStyle() {
@@ -323,10 +457,86 @@ export const calculationMethods = {
   },
 
   /**
-   * Redirige vers l'onglet Transactions pré-filtré sur la catégorie et le mois cliqués.
+   * Retourne les cartes de synthèse pour les 2 ou 3 mois comparés :
+   * total dépensé, nombre de catégories actives et couleur associée au mois.
    */
-  openCategoryTransactions(categoryId) {
-    this.transactionFilterMonth = this.repartitionFilterMonth;
+  getCompareMonthsSummaries() {
+    // Palette de 3 nuances d'émeraude (du plus ancien au plus récent)
+    const barColors = ['#6ee7b7', '#10b981', '#047857'];
+    const sortedMonths = [...this.repartitionCompareMonths].sort((a, b) => a.localeCompare(b));
+
+    return sortedMonths.map((key, index) => {
+      const breakdown = this.getCategoryBreakdownForMonth(key);
+      const total = Math.round(breakdown.reduce((acc, item) => acc + item.amount, 0) * 100) / 100;
+
+      return {
+        key,
+        shortLabel: this.formatMonthShort(key),
+        total,
+        categoryCount: breakdown.length,
+        barColor: barColors[index] || '#047857'
+      };
+    });
+  },
+
+  /**
+   * Construit les données des barres empilées par catégorie pour les mois comparés.
+   * La largeur de chaque barre est proportionnelle au plus gros montant trouvé.
+   */
+  getCategoryComparison() {
+    const summaries = this.getCompareMonthsSummaries();
+    const categoryMap = {};
+    let globalMaxAmount = 0;
+
+    // 1. Rassemble toutes les catégories présentes sur au moins un des mois comparés
+    summaries.forEach((monthInfo, mIndex) => {
+      const breakdown = this.getCategoryBreakdownForMonth(monthInfo.key);
+      breakdown.forEach(item => {
+        if (!categoryMap[item.id]) {
+          categoryMap[item.id] = {
+            id: item.id,
+            name: item.name,
+            color: item.color,
+            totalAcrossMonths: 0,
+            months: summaries.map(s => ({
+              key: s.key,
+              shortLabel: s.shortLabel,
+              barColor: s.barColor,
+              amount: 0,
+              percentage: 0,
+              barWidth: 0
+            }))
+          };
+        }
+
+        categoryMap[item.id].months[mIndex].amount = item.amount;
+        categoryMap[item.id].months[mIndex].percentage = item.percentage;
+        categoryMap[item.id].totalAcrossMonths += item.amount;
+
+        if (item.amount > globalMaxAmount) {
+          globalMaxAmount = item.amount;
+        }
+      });
+    });
+
+    // 2. Calcule la largeur visuelle (%) de chaque barre et trie par montant cumulé décroissant
+    return Object.values(categoryMap)
+      .map(cat => ({
+        ...cat,
+        months: cat.months.map(m => ({
+          ...m,
+          barWidth: globalMaxAmount > 0 ? Math.round((m.amount / globalMaxAmount) * 1000) / 10 : 0
+        }))
+      }))
+      .sort((a, b) => b.totalAcrossMonths - a.totalAcrossMonths);
+  },
+
+  /**
+   * Redirige vers l'onglet Transactions pré-filtré sur la catégorie et le mois cliqués.
+   * Si monthKey n'est pas fourni (mode Mensuel), utilise repartitionFilterMonth.
+   */
+  openCategoryTransactions(categoryId, monthKey = null) {
+    this.transactionFilterMonth = monthKey || this.repartitionFilterMonth;
     this.txCategoryFilter = categoryId;
     this.txSearchQuery = '';
     this.currentTab = 'transactions';
